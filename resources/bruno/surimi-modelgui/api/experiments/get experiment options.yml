@@ -8,7 +8,7 @@ http:
   url: "{{apiUrl}}/api/v1/scenarios/:scenario_name/experiment-options"
   params:
     - name: scenario_name
-      value: northwestern_med
+      value: aegean_sea
       type: path
   auth: inherit
 

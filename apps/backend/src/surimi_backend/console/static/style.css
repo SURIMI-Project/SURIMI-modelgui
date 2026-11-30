@@ -150,3 +150,12 @@ td > input[type="checkbox"] { width: auto; margin: 0; }
 .filters label.checkbox input { width: auto; margin: 0; }
 details > summary { cursor: pointer; color: var(--accent); }
 details table { margin-top: 0.4rem; font-size: 0.875rem; }
+
+/* My experiments: buttons side by side, a details row under the experiment. */
+td.actions-cell > button + button { margin-left: 0.4rem; }
+tr.detail-row > td { white-space: normal; background: var(--bg); padding: 1rem; }
+tr.detail-row details { margin-top: 0.75rem; }
+tr.detail-row pre {
+  margin: 0.4rem 0 0; padding: 0.75rem; overflow-x: auto; font-size: 0.8rem;
+  background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+}

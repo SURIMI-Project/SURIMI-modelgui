@@ -6,6 +6,38 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-11-30 — Experiment details in My experiments
+
+Asked by the user on 2026-11-30: see an experiment's details from the list,
+next to its buttons. Each row of **My experiments** (every experiment, for
+admins) has a **Details** button before Cancel and Download; it opens a row
+under the experiment, filled from `GET /experiments/{id}`, and **Hide**
+closes it. Open rows stay open across Refresh.
+
+The row shows: id (also the controller's `experiment_id`), owner, status with
+the controller's own string, error, stall reason, end date as sent (UTC),
+climate scenario, run kind, simulation counts, where the rules came from
+(saved configuration by name, typed, none), outputs state, protocol version,
+clone source and timestamps; the rules sent (biomass in tonnes, as in the
+form, ADR 0022); the simulations (status, progress, model month, start, pod);
+the 50 newest events (collapsed); and the stored request as JSON (collapsed,
+biomass in kg, the values the controller received).
+
+**Why a row under the experiment:** the list stays in view and in order, and
+it needs no new tab, address or dialog. Rejected: a dialog (hides the list,
+and only one experiment at a time) and a separate `#/experiments/{id}` tab
+(a second place to keep in step with the list; the phase 10 frontend will
+have the real detail page).
+
+- Files: `console/static/app.js` (`detailsButton`, `showDetails`,
+  `renderDetails`), `style.css` (buttons spaced, the details row).
+- **Verified:** `node --check app.js`; the console tests (8 pass);
+  `renderDetails` run in Node with a stub DOM on a running experiment with a
+  saved configuration, and on one with no rules, simulations or events. **Not
+  verified** in a browser against a running API.
+
+---
+
 ## 2026-11-27 — Scenario catalog and groups import & export tabs
 
 Asked by the user on 2026-11-27: the console showed species but not each

@@ -803,7 +803,10 @@ async function loadMyExperiments() {
     const status = el("td", e.status);
     if (e.stalled) status.append(" ", el("span", "stalled", "badge"));
     if (e.error) status.title = e.error;
-    const action = el("td");
+    const action = el("td", undefined, "actions-cell");
+    const detail = el("tr", undefined, "detail-row");
+    detail.hidden = true;
+    action.append(detailsButton(e, detail));
     if (CANCELLABLE.has(e.status)) {
       const cancel = el("button", "Cancel", "secondary small-button");
       cancel.type = "button";
@@ -828,8 +831,161 @@ async function loadMyExperiments() {
       el("td", when(e.created_at)),
       action,
     );
-    body.append(tr);
+    body.append(tr, detail);
+    if (openDetails.has(e.id)) showDetails(e.id, detail, action.firstChild);
   }
+}
+
+// --- experiment details ------------------------------------------------------------
+// A row under the experiment, filled from GET /experiments/{id}: the stored request
+// (what was sent to the controller), its simulations and newest events. Open rows
+// stay open across Refresh.
+
+const openDetails = new Set();
+
+function detailsButton(e, detail) {
+  const button = el("button", "Details", "secondary small-button");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  button.addEventListener("click", () =>
+    busy(button, async () => {
+      if (!detail.hidden) {
+        detail.hidden = true;
+        openDetails.delete(e.id);
+        button.textContent = "Details";
+        button.setAttribute("aria-expanded", "false");
+        return;
+      }
+      openDetails.add(e.id);
+      await showDetails(e.id, detail, button);
+    }),
+  );
+  return button;
+}
+
+async function showDetails(id, detail, button) {
+  const cell = el("td");
+  cell.colSpan = 8;
+  cell.append(el("p", "Loading…", "muted"));
+  detail.replaceChildren(cell);
+  detail.hidden = false;
+  button.textContent = "Hide";
+  button.setAttribute("aria-expanded", "true");
+  const res = await call("GET", `/experiments/${encodeURIComponent(id)}`);
+  if (res.status === 401) return signedOut("Your session has ended. Sign in again.");
+  if (!res.ok) {
+    cell.replaceChildren(el("p", await errorText(res), "error"));
+    return;
+  }
+  cell.replaceChildren(...renderDetails(await res.json()));
+}
+
+function facts(pairs) {
+  const dl = el("dl", undefined, "facts");
+  for (const [label, value] of pairs) {
+    if (value === null || value === undefined || value === "") continue;
+    dl.append(el("dt", label), el("dd", value));
+  }
+  return dl;
+}
+
+function table(headers, rows) {
+  const t = el("table");
+  const head = el("tr");
+  for (const h of headers) head.append(el("th", h));
+  const thead = el("thead");
+  thead.append(head);
+  const tbody = el("tbody");
+  for (const cells of rows) {
+    const tr = el("tr");
+    for (const c of cells) tr.append(el("td", c));
+    tbody.append(tr);
+  }
+  t.append(thead, tbody);
+  const wrap = el("div", undefined, "table-wrap");
+  wrap.append(t);
+  return wrap;
+}
+
+function renderDetails(d) {
+  const r = d.request || {};
+  const rules = r.harvest_control_rules || [];
+  const source = {
+    configuration: `saved configuration “${r.hcr_configuration_name ?? "?"}”`,
+    request: "typed in the request",
+    none: "none",
+  }[r.harvest_control_rules_source] ?? r.harvest_control_rules_source;
+  const counts = Object.entries(d.simulation_counts || {}).map(([k, n]) => `${n} ${k}`).join(", ");
+  const parts = [
+    facts([
+      ["Experiment id", d.id],
+      ["Owner", d.owner_username ?? d.owner_id],
+      ["Status", d.controller_status_raw ? `${d.status} (controller: ${d.controller_status_raw})` : d.status],
+      ["Error", d.error],
+      ["Stalled", d.stalled ? d.stalled_reason || "yes" : null],
+      ["Scenario", r.scenario_name ?? d.scenario_name],
+      ["End (UTC, as sent)", r.end_date_time],
+      ["Climate scenario", r.climate_scenario || "none"],
+      ["Run", d.is_mse_run ? `MSE, ${d.pods_required} simulations` : "single simulation"],
+      ["Simulations", counts],
+      ["Rules", source],
+      ["Outputs", d.outputs_state],
+      ["Protocol version", d.protocol_version],
+      ["Cloned from", d.cloned_from_id],
+      ["Created", when(d.created_at)],
+      ["Submitted", d.submitted_at ? when(d.submitted_at) : null],
+      ["Started", d.started_at ? when(d.started_at) : null],
+      ["Finished", d.finished_at ? when(d.finished_at) : null],
+      ["Completed", d.completed_at ? when(d.completed_at) : null],
+      ["Cancel requested", d.cancel_requested_at ? when(d.cancel_requested_at) : null],
+    ]),
+    el("h4", `Harvest control rules (${rules.length})`),
+  ];
+  parts.push(
+    rules.length === 0
+      ? el("p", "No rules were sent.", "muted small")
+      : table(
+          ["Entry", "Life stage", "Biomass limit (t)", "Biomass base (t)", "F max"],
+          rules.map((x) => [
+            x.species_code,
+            x.life_stage || "—",
+            fmt(tonnes(x.biomass_limit_kg), 3),
+            fmt(tonnes(x.biomass_base_kg), 3),
+            fmt(x.f_max, 4),
+          ]),
+        ),
+  );
+  parts.push(el("h4", `Simulations (${(d.simulations || []).length})`));
+  parts.push(
+    !d.simulations || d.simulations.length === 0
+      ? el("p", "The controller has reported none yet.", "muted small")
+      : table(
+          ["#", "Status", "Progress", "Model month", "Started", "Pod"],
+          d.simulations.map((s) => [
+            s.order,
+            s.status_raw,
+            `${Math.round(s.progress * 100)} %`,
+            s.simulation_current ? s.simulation_current.slice(0, 7) : "—",
+            s.simulation_started ? when(s.simulation_started) : "—",
+            s.ecology_host ?? "—",
+          ]),
+        ),
+  );
+  const events = el("details");
+  events.append(el("summary", `Events (${(d.events || []).length}, newest first)`));
+  events.append(
+    table(
+      ["When", "Event", "Data"],
+      (d.events || []).map((v) => [when(v.at), v.type, JSON.stringify(v.data)]),
+    ),
+  );
+  const raw = el("details");
+  raw.append(
+    el("summary", "Request as stored (JSON, biomass in kg; the controller gets the same values)"),
+    el("pre", JSON.stringify(d.request, null, 2)),
+  );
+  parts.push(events, raw);
+  return parts;
 }
 
 // The .nc through a presigned link (GET .../outputs/download-url): the browser fetches
