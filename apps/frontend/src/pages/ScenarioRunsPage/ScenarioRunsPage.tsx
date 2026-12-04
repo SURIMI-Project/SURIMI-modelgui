@@ -6,6 +6,7 @@ import { FiBarChart2 } from "react-icons/fi";
 import Tag from "../../components/ui/Tag/Tag";
 import Button from "../../components/ui/Button/Button";
 import BackButton from "../../components/ui/BackButton/BackButton";
+import CaseStudySidebar from "../../components/presentational/CaseStudySidebar/CaseStudySidebar";
 import Checkbox from "../../components/ui/Checkbox/Checkbox";
 import Pagination from "../../components/ui/Pagination/Pagination";
 import Tooltip, { TooltipTrigger } from "../../components/ui/Tooltip/Tooltip";
@@ -20,11 +21,6 @@ import { AppError } from "../../network/errors/appError";
 import styles from "./ScenarioRunsPage.module.css";
 
 const pageSizes = [20, 50, 100];
-const caseInitials: Record<SimulationCaseId, string> = {
-  "northwestern-mediterranean": "NW",
-  "aegean-sea": "AE",
-  "anchovy-bay": "AB",
-};
 const dateFormatter = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 const formatDate = (value: string | null) => {
   if (!value) return "—";
@@ -138,6 +134,8 @@ export default function ScenarioRunsPage() {
     : "No scenario runs found.";
 
   return <section className={styles.page} aria-label={title}>
+    <div className={styles.workspace}>
+    <CaseStudySidebar selectedCase={selectedCase} onSelect={filterCase} />
     <div className={styles.container}>
       <header className={styles.header}>
         <div className={styles.heading}>
@@ -148,24 +146,6 @@ export default function ScenarioRunsPage() {
           <h1>{title}</h1>
         </div>
         <nav className={styles.actions} aria-label="Scenario runs actions">
-          <div className={styles.caseFilters} role="group" aria-label="Filter by case study">
-            {simulationCaseStudies.map(item => (
-              <TooltipTrigger key={item.id} delay={250}>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  iconOnly
-                  className={styles.caseAvatar}
-                  aria-label={`Filter by ${item.seaName}`}
-                  aria-pressed={selectedCase === item.id}
-                  onPress={() => filterCase(item.id)}
-                >
-                  {caseInitials[item.id]}
-                </Button>
-                <Tooltip>{selectedCase === item.id ? "Show all case studies" : item.seaName}</Tooltip>
-              </TooltipTrigger>
-            ))}
-          </div>
           <Button variant="primary-outlined" isDisabled={selectedRuns.length !== 2} aria-description="Select two ready outputs from the same case study."
             onPress={() => { if (selectedRuns.length === 2) openOutput(selectedRuns); }}>COMPARE SELECTED</Button>
         </nav>
@@ -209,6 +189,7 @@ export default function ScenarioRunsPage() {
             onPageChange={next => setPagination(next)} onPageSizeChange={next => setPagination(1, next)} /> : null}
         </footer> : null}
       </div>
+    </div>
     </div>
     {outputOpen ? <ScenarioOutputModal key={`${outputRunId}:${comparisonRunId ?? ""}`} experimentId={outputRunId ?? ""} comparisonId={comparisonRunId} scenarioName={study?.scenarioName} isOpen onClose={closeOutput} /> : null}
   </section>;

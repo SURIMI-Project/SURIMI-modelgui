@@ -75,7 +75,7 @@
   .statePanel > svg { width: 2.5rem; height: 2.5rem; }
   .statePanel { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-md); padding: var(--spacing-lg); border: var(--border-default); border-radius: var(--radius-md); color: var(--color-text-muted); text-align: center; }
   .finalStep { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; max-width: 64rem; margin-inline: auto; }
-  .reviewPanel { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; gap: var(--spacing-xl); }
+  .reviewPanel { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; gap: var(--spacing-lg); }
   .reviewSummary { flex-shrink: 0; padding-inline: var(--spacing-md); }
   .reviewSettings dt { display: flex; align-items: center; gap: var(--spacing-sm); }
   .reviewSettings dt svg, .reviewSpeciesHeading > svg { width: var(--icon-size-md); height: var(--icon-size-md); flex-shrink: 0; color: var(--color-text-muted); }
@@ -118,9 +118,11 @@
   .reviewRule td { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .reviewRule td[data-modified] { color: var(--color-primary-ink); font-weight: var(--font-weight-semibold); }
   .reviewRule .reviewDefaultStatus { text-align: end; }
-  .reviewName { display: flex; flex-shrink: 0; justify-content: center; padding: var(--spacing-xl) var(--spacing-md) var(--spacing-md); }
+  .reviewName { display: flex; flex-shrink: 0; justify-content: center; padding: var(--spacing-lg) var(--spacing-md); }
+  .finalStep[data-empty] { max-width: 52rem; }
+  .finalStep[data-empty] .reviewPanel, .finalStep[data-empty] .reviewRules { flex: 1; }
   .finalStep[data-empty] .reviewName { padding-block: var(--spacing-xl); }
-  .reviewEmpty { display: grid; gap: var(--spacing-sm); padding-block: var(--spacing-sm); }
+  .reviewEmpty { display: grid; flex: 1; min-height: 0; align-content: center; gap: var(--spacing-sm); padding: var(--spacing-lg) var(--spacing-md); border-top: var(--border-default); text-align: center; }
   .reviewEmpty h3 { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
   .reviewEmpty p { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-lg); line-height: var(--line-height-body); }
   .nameField { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; width: 100%; max-width: 28rem; }

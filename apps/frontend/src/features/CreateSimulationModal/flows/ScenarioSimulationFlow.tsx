@@ -75,7 +75,12 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
     : null;
   const actionLabel = screen === "review" ? "CREATE SIMULATION" : "NEXT";
   const actionDisabled = submitting || (!transitioning && Boolean(blockedReason));
-  const actionButton = <Button type="submit" isDisabled={actionDisabled} aria-disabled={transitioning || actionDisabled || undefined} isPending={submitting}>{actionLabel}</Button>;
+  const actionButton = <Button type="submit" isDisabled={actionDisabled} aria-disabled={transitioning || actionDisabled || undefined} isPending={submitting}>
+    <span className={styles.actionLabel} data-pending={submitting || undefined}>
+      <span aria-hidden={submitting}>{actionLabel}</span>
+      {screen === "review" ? <span aria-hidden={!submitting}>CREATING…</span> : null}
+    </span>
+  </Button>;
   useEffect(() => {
     let cancelled = false;
     body.current?.scrollTo({ top: 0 });
@@ -181,9 +186,8 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
           else if (screen === "climate") void goToScreen("settings");
           else { if (hasHcr && mode === "none") changeMode("custom"); void goToScreen("hcr"); }
         }}>{screen === firstStep ? "CANCEL" : "PREVIOUS"}</Button>
-        {submitting ? <p className={styles.notice} role="status">Submitting simulation…</p> : null}
         <div className={styles.footerActions}>
-          <TooltipTrigger delay={250} isDisabled={!blockedReason || transitioning}>
+          <TooltipTrigger delay={250} isDisabled={!blockedReason || transitioning || submitting}>
             <DisabledTooltipTarget label={actionLabel} isDisabled={actionDisabled}>{actionButton}</DisabledTooltipTarget>
             <Tooltip className={screen === "hcr" ? undefined : styles.laterStepTooltip}>{blockedReason}</Tooltip>
           </TooltipTrigger>
