@@ -28,6 +28,8 @@
   .changedSection { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
   .sidebarNote > svg { width: var(--icon-size-sm); height: var(--icon-size-sm); flex-shrink: 0; margin-top: 0.15em; }
   .changedHeading { display: flex; align-items: center; gap: var(--spacing-sm); padding-block: var(--spacing-md); flex-shrink: 0; }
+  .selectionFilter { flex-shrink: 0; padding-bottom: var(--spacing-sm); }
+  .changedHeading > button { margin-inline-start: auto; }
   .changedHeading h3 { margin: 0; color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
   .changesBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .changesEmpty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-sm); height: 100%; padding: var(--spacing-lg); text-align: center; }
@@ -67,6 +69,8 @@
   .graphPanel { display: flex; flex-direction: column; gap: var(--spacing-sm); position: relative; flex: 1 1 0; min-width: 0; min-height: 0; padding: var(--spacing-xs); border-radius: var(--radius-md); background: var(--color-hcr-plot); }
   .graphPanel > div { height: auto; min-height: 0; flex: 1; }
   .ruleInputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-sm); min-width: 0; max-height: 9rem; overflow: auto; padding-top: var(--spacing-sm); border-top: var(--border-default); flex-shrink: 0; scrollbar-width: thin; }
+  .statePanel h3, .statePanel p { margin: 0; }
+  .statePanel > svg { width: 2.5rem; height: 2.5rem; }
   .statePanel { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-md); padding: var(--spacing-lg); border: var(--border-default); border-radius: var(--radius-md); color: var(--color-text-muted); text-align: center; }
   .finalStep { width: 100%; max-width: 56rem; margin-inline: auto; padding-block: var(--spacing-md); }
   .reviewPanel { overflow: hidden; border: var(--border-default); border-radius: var(--radius-lg); background: var(--color-surface-muted); }

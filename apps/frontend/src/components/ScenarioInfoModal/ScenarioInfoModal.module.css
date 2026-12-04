@@ -438,3 +438,21 @@
   .hoverCardScroll .hoverCardText { margin: 0; }
   .hoverCardScroll:focus-visible { outline: var(--focus-ring); outline-offset: -2px; border-radius: var(--radius-sm); }
 }
+
+@layer components {
+  .graphFrame .edge { stroke-width: 2; }
+  .graphFrame .edgeLabel,
+  .graphFrame .edgeLabelMuted { paint-order: stroke; stroke: var(--color-map-water-deep); stroke-width: 5px; stroke-linejoin: round; filter: none; }
+  .graphFrame .nodeRect {
+    fill: color-mix(in oklch, var(--model-accent) 30%, var(--color-setup-surface));
+    stroke: color-mix(in oklch, var(--model-accent) 75%, var(--color-map-card-border));
+  }
+  .graphFrame .nodeTitle,
+  .graphFrame .nodeSubtitle { fill: var(--color-map-detail-text); filter: none; }
+  .graphFrame .nodeGroup:hover .nodeRect,
+  .graphFrame .nodeRectActive,
+  .graphFrame .nodeGroup:focus-visible .nodeRect {
+    fill: color-mix(in oklch, var(--model-accent) 42%, var(--color-setup-surface));
+    stroke: var(--model-accent);
+  }
+}

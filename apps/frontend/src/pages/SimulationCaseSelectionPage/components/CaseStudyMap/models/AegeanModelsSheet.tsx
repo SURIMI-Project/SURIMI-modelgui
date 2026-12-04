@@ -23,7 +23,7 @@ export default function CaseModelsSheet({ caseId, opened, onClose }: Props) {
     wrapContent={children => <Tabs selectedKey={tab} onSelectionChange={key => setTab(String(key))} style={{ display: "contents" }}>{children}</Tabs>}
     headerContent={<TabList aria-label="Case study model information" className={styles.tabs}>
       <Tab id="ecosystem">SURIMI MODELS</Tab>
-      <Tab id="connections">ABOUT THE MODELS BEHIND</Tab>
+      <Tab id="connections">ABOUT THE MODELS</Tab>
     </TabList>}>
     <TabPanel id="ecosystem" className={styles.ecosystemPanel}>
       <h3 className={styles.subtitle}>Linking Ecology, Fisheries, and Economy</h3>

@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { FiCheck, FiInfo, FiX, FiSliders } from "react-icons/fi";
+import { FiInfo, FiX } from "react-icons/fi";
 import { LuFish } from "react-icons/lu";
 import HcrIntroduction from "./HcrIntroduction";
 import { getInitialRule, sameHcrValues } from "./initialRules";
@@ -8,6 +8,7 @@ import HcrValueInput from "./HcrValueInput";
 import Button from "../../../../components/ui/Button/Button";
 import ComboBox from "../../../../components/ui/ComboBox/ComboBox";
 import Select from "../../../../components/ui/Select/Select";
+import Input from "../../../../components/ui/Input/Input";
 import Text from "../../../../components/ui/Text/Text";
 import HcrRuleStatus from "./HcrRuleStatus";
 import type { ExperimentOptions } from "../../../../network/services/scenarios/scenarioSchemas";
@@ -19,6 +20,7 @@ import styles from "./NorthwesternSimulationFlow.module.css";
 
 type Props = {
   headingRef: RefObject<HTMLHeadingElement | null>;
+  onContinueWithoutRules: () => void;
   options: ExperimentOptions; mode: HcrMode; onModeChange: (mode: HcrMode) => void;
   configuration?: HcrConfiguration; configurationLoading: boolean; configurationError: boolean; retryConfiguration: () => void;
 };
@@ -41,13 +43,15 @@ function SpeciesText({ name, code, stage, option = false }: { name: string; code
   </span>;
 }
 
-export default function HcrRulesStep({ headingRef, options, mode, onModeChange, configuration, configurationLoading, configurationError, retryConfiguration }: Props) {
+export default function HcrRulesStep({ headingRef, options, mode, onModeChange, configuration, configurationLoading, configurationError, retryConfiguration, onContinueWithoutRules }: Props) {
   const { control, setValue, trigger, formState: { errors, isSubmitting } } = useFormContext<SimulationFormValues>();
   const rules = useWatch({ control, name: "harvest_control_rules" }) ?? [];
   const [selected, setSelected] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
   const [resetVersion, setResetVersion] = useState(0);
   const editorTitle = useRef<HTMLHeadingElement>(null);
   const eligible = options.species.filter(species => species.hcr_eligible);
+  const defaultsUnavailable = eligible.some(species => !hcrRulePayloadSchema.safeParse(getInitialRule(options, entryKey(species))).success);
   const savedRules = configuration?.rules.map(copyRule) ?? [];
   const source = mode === "saved" ? savedRules : rules;
   const entries = mode === "saved" ? savedRules.map(rule => ({ key: entryKey(rule), label: speciesLabel(options.species.find(species => entryKey(species) === entryKey(rule)) ?? rule) }))
@@ -56,8 +60,13 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
       ...rules.filter(rule => !eligible.some(species => entryKey(species) === entryKey(rule)))
         .map(rule => ({ key: entryKey(rule), label: speciesLabel(rule) })),
     ];
-  const activeKey = selected && entries.some(entry => entry.key === selected) ? selected
-    : entries.find(entry => source.some(rule => entryKey(rule) === entry.key))?.key ?? entries[0]?.key ?? null;
+  const activeKey = selected && source.some(rule => entryKey(rule) === selected) ? selected
+    : source[0] ? entryKey(source[0]) : null;
+  const selectedRules = rules;
+  const visibleRules = selectedRules.filter(rule => {
+    const species = options.species.find(species => entryKey(species) === entryKey(rule));
+    return selectedRules.length < 5 || speciesLabel(species ?? rule).toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase());
+  });
   const activeEntry = entries.find(entry => entry.key === activeKey);
   const baseline = activeKey ? getInitialRule(options, activeKey) : undefined;
   const activeRule = source.find(rule => entryKey(rule) === activeKey) ?? (mode === "custom" ? baseline : undefined);
@@ -71,10 +80,22 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
     const existing = rules.findIndex(item => entryKey(item) === key);
     setValue("harvest_control_rules", existing < 0 ? [...rules, rule] : rules.map((item, index) => index === existing ? rule : item), { shouldDirty: true, shouldValidate: true });
   };
+  const selectSpecies = (key: string) => {
+    if (mode === "custom" && !rules.some(rule => entryKey(rule) === key)) {
+      const initial = getInitialRule(options, key);
+      if (initial) writeRule(initial);
+    }
+    setSelected(key);
+  };
+  const removeSpecies = (key: string) => {
+    setValue("harvest_control_rules", rules.filter(rule => entryKey(rule) !== key), { shouldDirty: true, shouldValidate: true });
+    if (selected === key) setSelected(null);
+    if (rules.length <= 5) setFilter("");
+  };
   const resetRule = (key: string) => {
     const initial = getInitialRule(options, key);
-    // An incomplete default is a preview, never an invalid submitted rule.
-    const next = initial && hcrRulePayloadSchema.safeParse(initial).success
+    // Keep the species selected; missing defaults still require user input.
+    const next = initial
       ? rules.map(rule => entryKey(rule) === key ? initial : rule)
       : rules.filter(rule => entryKey(rule) !== key);
     setValue("harvest_control_rules", next, { shouldDirty: true, shouldValidate: true });
@@ -99,7 +120,7 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
 
   return <div className={styles.hcrContent}>
     <div className={styles.harvestLayout}>
-    <aside className={styles.speciesPanel} data-mode={mode} aria-label="Species and changes">
+    <aside className={styles.speciesPanel} data-mode={mode} aria-label="Species selection">
       <HcrIntroduction headingRef={headingRef} />
       <div className={styles.speciesTools}>
       {options.hcr_configurations.length > 0 ? <Select className={styles.configurationSelect} label="Rule source" selectedKey={mode}
@@ -112,7 +133,7 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
         isInvalid={fieldState.invalid} errorMessage={fieldState.error?.message} /> } /> : null}
       {mode !== "none" ? <div className={styles.speciesSelector}><ComboBox openOnClick label="Species" placeholder="Search by name or code" selectedKey={activeKey}
         isDisabled={entries.length === 0 || isSubmitting} options={entries.map(entry => ({ value: entry.key, label: entry.label }))}
-        onSelectionChange={key => { if (key !== null) setSelected(String(key)); }}
+        onSelectionChange={key => { if (key !== null) selectSpecies(String(key)); }}
         renderOption={entry => {
           const species = options.species.find(species => entryKey(species) === entry.value);
           const rule = source.find(rule => entryKey(rule) === entry.value);
@@ -121,14 +142,16 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
         }} /></div> : null}
       {mode === "saved" && configuration ? <Button size="sm" variant="primary-outlined" isDisabled={configurationLoading || configurationError} onPress={editCopy}>EDIT A COPY</Button> : null}
       </div>
-    {mode === "custom" ? <section className={styles.changedSection} aria-label="Modified species">
-      <div className={styles.changedHeading}><h3>Modified species <span className={styles.modifiedCount}>— {changed.length}</span></h3></div>
+    {mode === "custom" ? <section className={styles.changedSection} aria-label="Selected species">
+      <div className={styles.changedHeading}><h3>Selected species <span className={styles.modifiedCount}>— {selectedRules.length}</span></h3>
+        {selectedRules.length > 0 ? <Button size="sm" variant="ghost" isDisabled={isSubmitting} onPress={() => { setValue("harvest_control_rules", [], { shouldDirty: true, shouldValidate: true }); setSelected(null); setFilter(""); }}>Clear all</Button> : null}</div>
+      {selectedRules.length >= 5 ? <Input className={styles.selectionFilter} label="Filter selected species" placeholder="Search your selection" value={filter} onChange={setFilter} /> : null}
       <div className={styles.changesBody}>
-      {changed.length === 0 ? <div className={styles.changesEmpty} role="status">
-        <span className={styles.emptyGlyph} aria-hidden="true"><FiSliders /><span><FiCheck /></span></span>
-        <strong>Using default rules</strong><p>Your adjustments will appear here.</p>
+      {selectedRules.length === 0 ? <div className={styles.changesEmpty} role="status">
+        <span className={styles.emptyGlyph} aria-hidden="true"><LuFish /></span>
+        <strong>No fish selected</strong><p>Select species above to include their harvest control rules.</p>
       </div>
-        : <ul className={styles.changedList}>{changed.map(rule => {
+        : <ul className={styles.changedList}>{visibleRules.map(rule => {
           const key = entryKey(rule);
           const species = options.species.find(species => entryKey(species) === key);
           const label = entries.find(entry => entry.key === key)?.label ?? speciesLabel(rule);
@@ -140,24 +163,32 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
               <SpeciesText name={species?.species_name ?? rule.species_code} code={rule.species_code} stage={rule.life_stage} />
               {!supported || !valid ? <span className={styles.ruleStatus} role="img" aria-label={supported ? "Needs values" : "Unavailable species"} title={supported ? "Needs values" : "Unavailable species"}>!</span> : null}
             </Button>
-            <Button className={styles.removeSpecies} size="md" variant="ghost" iconOnly aria-label={`Restore defaults for ${label}`} onPress={() => resetRule(key)}><FiX aria-hidden="true" /></Button>
+            <Button className={styles.removeSpecies} size="md" variant="ghost" iconOnly aria-label={`Remove ${label} from selection`} isDisabled={isSubmitting} onPress={() => removeSpecies(key)}><FiX aria-hidden="true" /></Button>
           </li>;
         })}</ul>}
+      {selectedRules.length >= 5 && visibleRules.length === 0 ? <p className={styles.note} role="status">No selected species match your search.</p> : null}
       </div>
     </section> : <p className={styles.sidebarNote}>Choose a species to review its saved values. Edit a copy to make changes.</p>}
-    {mode === "custom" ? <p className={styles.sidebarNote}><FiInfo aria-hidden="true" /><span>Removing an item will restore it to its defaults.</span></p> : null}
+    {mode === "custom" ? <p className={styles.sidebarNote}><FiInfo aria-hidden="true" /><span>Only selected species are sent with harvest control rules. Remove one or clear all to exclude their rules.</span></p> : null}
     </aside>
     <div className={styles.editorColumn}>
       <div className={styles.hcrOverview}>
         <p>Harvest control rules (HCR) provide the foundation for modern fisheries management. The rules say, “with this biomass (X-axis), you are allowed to catch this proportion of the biomass (Y-axis)”. From this one can set the actual fishing regulation, be it as a quota or duration of the fishing season. SURIMI uses management strategy evaluation and a large number of simulations to find HCR that are robust to uncertainty in both the ecosystem and management.</p>
         <div className={styles.tacAside}><div className={styles.tacFormula}><strong>TAC = Biomass × Fishing mortality</strong></div></div>
       </div>
+      {mode === "custom" && defaultsUnavailable ? <p className={styles.note} role="status">Some default harvest control values are unavailable. Enter values for your selected species, or continue without harvest control rules.</p> : null}
 
     {mode === "saved" && !configuration ? <div className={styles.statePanel} role={configurationError ? "alert" : "status"}>
       <p>{configurationError ? "Could not load the saved configuration." : configurationLoading ? "Loading saved rules…" : "Choose a saved configuration to view its curves."}</p>
       {configurationError ? <Button size="sm" variant="primary-outlined" onPress={retryConfiguration}>TRY AGAIN</Button> : null}
     </div> : null}
-    {mode === "custom" || (mode === "saved" && configuration) ? <section className={styles.workspace} aria-label="Harvest control rule editor">
+    {mode === "custom" && selectedRules.length === 0 ? <div className={styles.statePanel}>
+      <LuFish aria-hidden="true" />
+      <h3>No fish selected</h3>
+      <p>Select a species to view its diagram and set harvest control values.</p>
+      <Button variant="primary-outlined" isDisabled={isSubmitting || !options.start_date_time || !options.maximum_end_date_time} onPress={onContinueWithoutRules}>Continue Without Harvest Control Rules</Button>
+    </div> : null}
+    {(mode === "custom" && selectedRules.length > 0) || (mode === "saved" && configuration) ? <section className={styles.workspace} aria-label="Harvest control rule editor">
       <header className={styles.editorHeading}>
         <div className={styles.editorIdentity}><LuFish aria-hidden="true" /><div className={styles.editorSpecies}><h3 ref={editorTitle} tabIndex={-1}>{reference?.species_name ?? activeEntry?.label ?? "Select a species"}</h3><span className={styles.speciesMeta}>{reference?.species_code}{reference?.life_stage ? ` - ${reference.life_stage}` : ""}</span></div></div>
         {reference ? <dl className={styles.referenceValues}>
@@ -180,7 +211,7 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
           error={activeIndex >= 0 ? errors.harvest_control_rules?.[activeIndex]?.[field.name]?.message : undefined}
           onBlur={() => { void trigger("harvest_control_rules"); }} onChange={value => writeRule({ ...activeRule, [field.name]: value })} />)}
       </div> : null}
-      {mode === "custom" && errors.harvest_control_rules ? <p className={styles.error} role="alert">Complete the highlighted values before continuing. Remove a species’s changes to restore its defaults.</p> : null}
+      {mode === "custom" && errors.harvest_control_rules ? <p className={styles.error} role="alert">Complete the highlighted values before continuing. Enter valid values, restore defaults, or remove the species from your selection.</p> : null}
       {mode === "saved" && configuration?.rules.some(rule => !rule.eligible || !eligible.some(species => entryKey(species) === entryKey(rule)) || !hcrRulePayloadSchema.safeParse(copyRule(rule)).success) ? <p className={styles.error} role="alert">Some saved rules are unavailable or outside the supported limits. Edit a copy to adjust them.</p> : null}
     </section> : null}
     </div>

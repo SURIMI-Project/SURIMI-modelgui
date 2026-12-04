@@ -241,91 +241,16 @@ const westernMediterraneanNodes: ScenarioFlowNode[] = [
   },
 ];
 
-const westernMediterraneanEdges: ScenarioFlowEdge[] = [
-  {
-    id: "poseidon-to-cmsy",
-    path: "M185 82 H80 V182",
-    labels: [{ text: "Catches", x: 118, y: 76 }],
-  },
-  {
-    id: "ecopath-to-poseidon",
-    path: "M575 314 V118",
-    labels: [{ text: "Biomass", x: 610, y: 300 }],
-  },
-  {
-    id: "poseidon-to-ecopath",
-    path: "M200 118 V314",
-    labels: [{ text: "Catches", x: 168, y: 142, tone: "muted" }],
-  },
-  {
-    id: "poseidon-to-market",
-    path: "M276 118 V182",
-    labels: [{ text: "Sales", x: 258, y: 142, tone: "muted" }],
-  },
-  {
-    id: "market-to-poseidon",
-    path: "M324 182 V118",
-    labels: [{ text: "Prices", x: 348, y: 176, tone: "muted" }],
-  },
-  {
-    id: "poseidon-to-authority",
-    path: "M452 118 V182",
-    labels: [{ text: "Catches and\nFishing activity", x: 396, y: 134 }],
-  },
-  {
-    id: "authority-to-poseidon",
-    path: "M500 182 V118",
-    labels: [{ text: "Limits", x: 524, y: 166, tone: "muted" }],
-  },
-  {
-    id: "poseidon-to-value-chain",
-    path: "M585 82 H700 V182",
-    labels: [{ text: "Sales", x: 646, y: 76 }],
-  },
-  {
-    id: "ecopath-to-cmsy",
-    path: "M185 368 H80 V254",
-    labels: [{ text: "Biomass\nand catches", x: 58, y: 404 }],
-  },
-  {
-    id: "ecopath-to-market",
-    path: "M276 314 V254",
-    labels: [{ text: "Sales", x: 246, y: 302 }],
-  },
-  {
-    id: "market-to-ecopath",
-    path: "M324 254 V314",
-    labels: [{ text: "Prices", x: 348, y: 310, tone: "muted" }],
-  },
-  {
-    id: "ecopath-to-authority",
-    path: "M452 314 V254",
-    labels: [
-      { text: "Biomass, catches,\nand Fishing activity", x: 390, y: 268 },
-    ],
-  },
-  {
-    id: "authority-to-ecopath",
-    path: "M500 254 V314",
-    labels: [{ text: "Limits", x: 524, y: 294, tone: "muted" }],
-  },
-  {
-    id: "ecopath-to-value-chain",
-    path: "M585 354 H700 V254",
-    labels: [{ text: "Sales", x: 646, y: 368 }],
-  },
-];
-
 const westernAuthorityNode = getNodeById(
   westernMediterraneanNodes,
   "authority",
 );
 
-const aegeanNodeLayout: Record<string, { x: number; y: number; width: number; height: number }> = {
-  cmsy: { x: 60, y: 100, width: 180, height: 90 },
-  market: { x: 340, y: 100, width: 180, height: 90 },
-  "value-chain": { x: 620, y: 100, width: 180, height: 90 },
-  ecopath: { x: 300, y: 310, width: 260, height: 90 }, // MICE uses the inherited node ID.
+const aegeanNodeLayout: Record<string, { x: number; y: number }> = {
+  cmsy: { x: 60, y: 80 },
+  market: { x: 340, y: 80 },
+  "value-chain": { x: 620, y: 80 },
+  ecopath: { x: 340, y: 330 }, // MICE uses the inherited node ID.
 };
 
 const aegeanSeaNodes: ScenarioFlowNode[] = westernMediterraneanNodes
@@ -334,7 +259,7 @@ const aegeanSeaNodes: ScenarioFlowNode[] = westernMediterraneanNodes
     if (node.id === "ecopath") {
       return {
         ...cloneNode(node),
-        fill: westernAuthorityNode.fill,
+        fill: "var(--color-model-mice)",
         title: "MICE Model",
         subtitle: "(EwE)",
         hoverTitle: westernAuthorityNode.hoverTitle,
@@ -346,45 +271,79 @@ const aegeanSeaNodes: ScenarioFlowNode[] = westernMediterraneanNodes
       };
     }
 
-    return cloneNode(node);
+    return { ...cloneNode(node), fill: `var(--color-model-${node.id})` };
   })
-  .map(node => ({ ...node, ...aegeanNodeLayout[node.id] }));
+  .map(node => ({ ...node, ...aegeanNodeLayout[node.id], width: 220, height: 96 }));
 
 const aegeanSeaEdges: ScenarioFlowEdge[] = [
   {
     id: "ecopath-to-cmsy",
-    path: "M300 355 H150 V190",
-    labels: [{ text: "Biomass\nand catches", x: 100, y: 265 }],
+    path: "M340 378 H170 V176",
+    labels: [{ text: "Biomass\nand catches", x: 170, y: 254 }],
   },
   {
     id: "ecopath-to-market",
-    path: "M405 310 V190",
-    labels: [{ text: "Sales", x: 375, y: 245 }],
+    path: "M425 330 V176",
+    labels: [{ text: "Sales", x: 395, y: 254 }],
   },
   {
     id: "market-to-ecopath",
-    path: "M455 190 V310",
-    labels: [{ text: "Prices", x: 490, y: 265, tone: "muted" }],
+    path: "M475 176 V330",
+    labels: [{ text: "Prices", x: 508, y: 254 }],
   },
   {
     id: "ecopath-to-value-chain",
-    path: "M560 355 H710 V190",
-    labels: [{ text: "Sales", x: 750, y: 265 }],
+    path: "M560 378 H730 V176",
+    labels: [{ text: "Sales", x: 730, y: 254 }],
   },
 ];
 
-const anchovyBayNodes: ScenarioFlowNode[] =
-  westernMediterraneanNodes.map(cloneNode);
+// The six-model cases share card dimensions, colours and connection routing.
+const northwesternLayout: Record<string, { x: number; y: number }> = {
+  poseidon: { x: 455, y: 30 },
+  cmsy: { x: 0, y: 250 },
+  market: { x: 270, y: 250 },
+  authority: { x: 640, y: 250 },
+  "value-chain": { x: 910, y: 250 },
+  ecopath: { x: 455, y: 470 },
+};
+const northwesternNodes = westernMediterraneanNodes.map(node => ({
+  ...cloneNode(node),
+  ...northwesternLayout[node.id],
+  width: 220,
+  height: 96,
+  fill: `var(--color-model-${node.id === "authority" ? "mice" : node.id})`,
+  subtitle: node.id === "poseidon" ? "Spanish purse seiners\nand bottom trawlers" : node.subtitle,
+}));
+// Direct, parallel connections fan out from separate ports. The wider centre
+// corridor keeps the two ecosystem/fleet connections clear of the inner models.
+const northwesternEdges: ScenarioFlowEdge[] = [
+  { id: "poseidon-to-cmsy", path: "M455 70 H110 V250", labels: [{ text: "Catches", x: 270, y: 58 }] },
+  { id: "poseidon-to-value-chain", path: "M675 70 H1020 V250", labels: [{ text: "Sales", x: 860, y: 58 }] },
+  { id: "poseidon-to-market", path: "M475 126 L340 250", labels: [{ text: "Sales", x: 412, y: 184 }] },
+  { id: "market-to-poseidon", path: "M430 250 L515 126", labels: [{ text: "Prices", x: 451, y: 220 }] },
+  { id: "poseidon-to-authority", path: "M615 126 L700 250", labels: [{ text: "Catches and\nfishing activity", x: 649, y: 176 }] },
+  { id: "authority-to-poseidon", path: "M800 250 L655 126", labels: [{ text: "Limits", x: 765, y: 220 }] },
+  { id: "poseidon-to-ecopath", path: "M550 126 V470", labels: [{ text: "Catches", x: 515, y: 302 }] },
+  { id: "ecopath-to-poseidon", path: "M580 470 V126", labels: [{ text: "Biomass", x: 615, y: 302 }] },
+  { id: "ecopath-to-cmsy", path: "M455 526 H110 V346", labels: [{ text: "Biomass and catches", x: 270, y: 550 }] },
+  { id: "ecopath-to-value-chain", path: "M675 526 H1020 V346", labels: [{ text: "Sales", x: 860, y: 550 }] },
+  { id: "ecopath-to-market", path: "M475 470 L340 346", labels: [{ text: "Sales", x: 416, y: 416 }] },
+  { id: "market-to-ecopath", path: "M430 346 L515 470", labels: [{ text: "Prices", x: 453, y: 379 }] },
+  { id: "ecopath-to-authority", path: "M615 470 L700 346", labels: [{ text: "Biomass, catches,\nand fishing activity", x: 649, y: 413 }] },
+  { id: "authority-to-ecopath", path: "M800 346 L655 470", labels: [{ text: "Limits", x: 761, y: 379 }] },
+];
 
-const anchovyBayEdges: ScenarioFlowEdge[] =
-  westernMediterraneanEdges.map(cloneEdge);
+// Anchovy Bay has the same model connections as Northwestern.
+const anchovyBayNodes = northwesternNodes.map(cloneNode);
+const anchovyBayEdges = northwesternEdges.map(cloneEdge);
 
 const scenarioFlowGraphs: Record<SimulationCaseId, ScenarioFlowGraph> = {
   "northwestern-mediterranean": {
     ariaLabel:
       "Scenario model flow graph linking Poseidon, CMSY++, Market, MICE Model, Value Chain, and Ecopath with Ecosim",
-    nodes: westernMediterraneanNodes,
-    edges: westernMediterraneanEdges,
+    nodes: northwesternNodes,
+    edges: northwesternEdges,
   },
   "aegean-sea": {
     ariaLabel:

@@ -15,6 +15,6 @@ export default function HcrRuleStatus({ status, speciesLabel, onReset }: Props) 
 
   return <Button className={styles.status} data-status={status} variant="ghost" size="sm"
     aria-label={`Restore defaults for ${speciesLabel}`} onPress={onReset}>
-    Modified <FiX aria-hidden="true" />
+    Adjusted values <FiX aria-hidden="true" />
   </Button>;
 }

@@ -1,4 +1,4 @@
-import { hcrRulePayloadSchema, speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
+import { speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import type { HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import type { ExperimentOptions, InitialHcrData } from "../../../../network/services/scenarios/scenarioSchemas";
 
@@ -38,14 +38,6 @@ export function getInitialRule(options: ExperimentOptions, key: string): HcrRule
     biomass_base_kg: species.default_biomass_base_kg ?? NaN,
     f_max: species.default_f_max ?? NaN,
   };
-}
-
-export function getDefaultRules(options: ExperimentOptions): HcrRulePayload[] {
-  return options.species.filter(species => species.hcr_eligible)
-    .flatMap(species => {
-      const rule = getInitialRule(options, speciesEntryKey(species.species_code, species.life_stage));
-      return rule && hcrRulePayloadSchema.safeParse(rule).success ? [rule] : [];
-    });
 }
 
 export function sameHcrValues(rule: HcrRulePayload, initial: HcrRulePayload | undefined) {

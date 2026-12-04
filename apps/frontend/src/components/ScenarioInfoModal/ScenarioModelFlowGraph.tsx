@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { SimulationCaseId } from "../../data/simulationCases";
 import ScenarioFlowHoverCard from "./ScenarioFlowHoverCard";
 import { getScenarioFlowGraph } from "../../../mock-data/content/modelFlowGraphs";
@@ -38,10 +38,10 @@ const ScenarioModelFlowGraphContent = ({ caseId, appearance = "legacy", detailPl
   const activeNode = nodes.find((node) => node.id === activeNodeId) ?? null;
 
   return (
-    <div data-has-detail={Boolean(activeNode)} className={`${styles.graphFrame} ${appearance === "theme" ? styles.graphFrameTheme : appearance === "marine" ? styles.graphFrameMarine : ""} ${detailPlacement === "side" ? styles.graphFrameSide : ""}`}>
+    <div data-case={caseId} data-has-detail={Boolean(activeNode)} className={`${styles.graphFrame} ${appearance === "theme" ? styles.graphFrameTheme : appearance === "marine" ? styles.graphFrameMarine : ""} ${detailPlacement === "side" ? styles.graphFrameSide : ""}`}>
       <svg
         className={styles.graphSvg}
-        viewBox={caseId === "aegean-sea" ? "0 50 860 390" : "0 0 860 530"}
+        viewBox={caseId === "aegean-sea" ? "0 30 900 450" : "0 0 1210 610"}
         role="img"
         aria-label={ariaLabel}
       >
@@ -79,6 +79,7 @@ const ScenarioModelFlowGraphContent = ({ caseId, appearance = "legacy", detailPl
               <g
                 key={node.id}
                 className={styles.nodeGroup}
+                style={{ "--model-accent": node.fill } as CSSProperties}
                 tabIndex={0}
                 role="button"
                 aria-pressed={isActive}
@@ -123,7 +124,9 @@ const ScenarioModelFlowGraphContent = ({ caseId, appearance = "legacy", detailPl
                     y={centerY + 18}
                     className={styles.nodeSubtitle}
                   >
-                    {node.subtitle}
+                    {node.subtitle.split("\n").map((line, index) => (
+                      <tspan key={line} x={centerX} dy={index === 0 ? 0 : 16}>{line}</tspan>
+                    ))}
                   </text>
                 ) : null}
               </g>

@@ -39,6 +39,13 @@
     --color-map-card-surface: rgb(3 42 59 / 90%);
     --color-map-card-border: rgb(197 228 229 / 32%);
     --color-map-card-muted: #c5e4e5;
+    /* Equal lightness/chroma gives each model a distinct, balanced accent. */
+    --color-model-poseidon: oklch(0.76 0.10 65);
+    --color-model-cmsy: oklch(0.76 0.10 290);
+    --color-model-market: oklch(0.76 0.10 185);
+    --color-model-mice: oklch(0.76 0.10 245);
+    --color-model-value-chain: oklch(0.76 0.10 20);
+    --color-model-ecopath: oklch(0.76 0.10 145);
     --color-map-water: #075675;
     --color-map-water-deep: #033b56;
     --color-map-water-shallow: #087d9b;
