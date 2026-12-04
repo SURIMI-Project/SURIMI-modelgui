@@ -12,8 +12,8 @@ grpc:
       message: |-
         {
           "scenario_name": "northwestern_med",
-          "experiment_id": "b7c1e2a4-5d3f-4e8a-9c6b-1f2a3d4e5f60",
-          "end_date_time": "2030-01-01T00:00:00Z",
+          "experiment_id": "b7c1e2a4-5d3f-4e8a-9c6b-1f2a3d4e5f61",
+          "end_date_time": { "seconds": 1388534401, "nanos": 0 },
           "is_mse_run": false,
           "regulations_definitions_summary": {
             "target_fishing_mortalities": [
@@ -24,20 +24,20 @@ grpc:
                   "age": "",
                   "life_stage": "adult"
                 },
-                "biomass_limit": 0.05,
-                "biomass_base": 0.15,
-                "f_max": 0.3
+                "biomass_limit": 15983.459953308105,
+                "biomass_base": 63933.85917663574,
+                "f_max": 0.23520450294017792
               },
               {
                 "species": {
-                  "species_code": "ANE",
+                  "species_code": "PIL",
                   "length_class": "",
                   "age": "",
                   "life_stage": "adult"
                 },
-                "biomass_limit": 0.4,
-                "biomass_base": 1.2,
-                "f_max": 0.5
+                "biomass_limit": 188520.85546875,
+                "biomass_base": 754083.5251464844,
+                "f_max": 0.6974325776100159
               }
             ]
           },

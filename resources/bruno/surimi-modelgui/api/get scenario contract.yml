@@ -5,7 +5,11 @@ info:
 
 http:
   method: GET
-  url: "{{apiUrl}}/api/v1/scenarios/northwestern_med/contract"
+  url: "{{apiUrl}}/api/v1/scenarios/:scenario_name/contract"
+  params:
+    - name: scenario_name
+      value: aegean_sea
+      type: path
   auth: inherit
 
 settings:
@@ -13,6 +17,7 @@ settings:
   timeout: 0
   followRedirects: true
   maxRedirects: 5
+  forwardAuthorizationHeader: true
 
 docs: |-
   # get scenario contract

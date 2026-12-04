@@ -1,0 +1,45 @@
+info:
+  name: SubmitExperiment - Aegean Sea
+  type: grpc
+  seq: 8
+
+grpc:
+  url: "{{urlController}}"
+  method: /surimi.v1.ControllerService/SubmitExperiment
+  methodType: unary
+  message:
+    - title: message 1
+      message: |-
+        {
+          "scenario_name": "aegean_sea",
+          "experiment_id": "b7c1e2a4-5d3f-4e8a-9c6b-1f2a3d4e5f60",
+          "end_date_time": { "seconds": 1388534401, "nanos": 0 },
+          "is_mse_run": false,
+          "regulations_definitions_summary": {
+            "target_fishing_mortalities": [
+              {
+                "species": {
+                  "species_code": "DF2",
+                  "length_class": "",
+                  "age": "",
+                  "life_stage": ""
+                },
+                "biomass_limit": 7247923.0079956055,
+                "biomass_base": 28991692.031982422,
+                "f_max": 0.047476138919591904
+              },
+              {
+                "species": {
+                  "species_code": "PF1",
+                  "length_class": "",
+                  "age": "",
+                  "life_stage": ""
+                },
+                "biomass_limit": 9871520.976013184,
+                "biomass_base": 39486083.904052734,
+                "f_max": 0.09088761359453201
+              }
+            ]
+          },
+          "climate_scenario": ""
+        }
