@@ -32,5 +32,5 @@ export function getRunDurations(options: Pick<ExperimentOptions, "start_date_tim
     if (end.getUTCMonth() !== start.getUTCMonth()) end.setUTCDate(0);
     return { years, end: end.toISOString(), allowed: end > start && end <= maximum };
   };
-  return [5, 10, 30, 50].map(candidate);
+  return [5, 10, 25, 50].map(candidate);
 }

@@ -27,7 +27,7 @@ type Props = {
   onComplete: (experiment: Experiment) => void;
 };
 type Screen = "hcr" | "settings" | "climate" | "review";
-const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "How long would you like to run your simulation for?", climate: climateHeading, review: "Review and name your simulation" };
+const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "How long would you like to run your simulation for?", climate: climateHeading, review: "Review your simulation" };
 export default function ScenarioSimulationFlow({ caseLabel, options: latestOptions, onCreate, onClose, onComplete }: Props) {
   // Keep the opened form stable when the query refetches; submission validates
   // against the service's current options again without resetting the draft.
@@ -43,6 +43,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const transitionLock = useRef(false);
   const direction = useRef(1);
   const firstScreen = useRef(true);
+  const hasNavigated = useRef(false);
   const [mode, setMode] = useState<HcrMode>(hasHcr ? "custom" : "none");
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -61,9 +62,11 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const submitting = form.formState.isSubmitting;
   const datesAvailable = Boolean(options.start_date_time && options.maximum_end_date_time);
   const canSubmit = datesAvailable && savedReady;
+  const selectedRuleCount = mode === "saved" ? configuration.data?.rules.length ?? 0 : draftValues.harvest_control_rules?.length ?? 0;
   const blockedReason = transitioning ? "Moving between steps…" : submitting ? "Your simulation is being submitted."
     : !datesAvailable ? "Simulation date limits are unavailable. Try reopening the setup."
     : !savedReady ? "Choose a supported saved configuration and wait for it to finish loading."
+    : screen === "hcr" && selectedRuleCount === 0 ? "Select at least one species to continue with harvest control rules, or choose ‘Continue Without Harvest Control Rules’ to skip them."
     : screen === "hcr" && hasIssue(["harvest_control_rules", "hcr_configuration_id"]) ? "Complete each rule: positive biomass limit and biomass base, within 3,300,000,000 tonnes, and fishing mortality greater than 0 and up to 100 per year."
     : screen === "settings" && hasIssue(["end_date_time"]) ? "Select a run duration to continue."
     : screen === "climate" && hasIssue(["climate_scenario"]) ? "Select a climate scenario to continue."
@@ -92,11 +95,12 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   }, [screen, controls, reducedMotion]);
   useEffect(() => {
     if (transitioning) return;
-    if (screen === "review") body.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true });
-    else heading.current?.focus({ preventScroll: true });
+    const speciesSearch = screen === "hcr" && !hasNavigated.current ? body.current?.querySelector<HTMLInputElement>('input[role="combobox"]:not(:disabled)') : null;
+    (speciesSearch ?? heading.current)?.focus({ preventScroll: true });
   }, [screen, transitioning]);
   const goToScreen = async (destination: Screen) => {
     if (transitionLock.current || submitting || destination === screen) return;
+    hasNavigated.current = true;
     transitionLock.current = true;
     setTransitioning(true);
     const order: Screen[] = ["hcr", "settings", "climate", "review"];

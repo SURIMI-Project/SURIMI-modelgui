@@ -11,11 +11,15 @@
   }
   .root:not([data-screen="hcr"]) .heading h2 { font-weight: var(--font-weight-semibold); }
   .formBody { flex: 1; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--spacing-mdl); scrollbar-width: thin; scrollbar-gutter: stable both-edges; }
-  .formBody[data-screen="review"] .headingRow { text-align: center; }
+  .formBody[data-screen="review"] .headingRow { text-align: center; margin-bottom: var(--spacing-xl); }
+  .formBody[data-screen="review"] { display: flex; flex-direction: column; overflow: hidden; scrollbar-gutter: auto; }
+  .formBody[data-screen="review"] .stepContent { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  .formBody[data-screen="review"] fieldset { display: flex; flex: 1; flex-direction: column; min-height: 0; }
   .stepContent { min-width: 0; }
   .formBody[data-screen="hcr"] { display: flex; flex-direction: column; overflow: hidden; scrollbar-gutter: auto; }
   .formBody[data-screen="hcr"] .stepContent { display: flex; flex-direction: column; flex: 1; min-height: 0; }
   .headingRow { margin-bottom: var(--spacing-smd); }
+  .formBody[data-screen="climate"] .headingRow { margin-bottom: var(--spacing-lg); }
   .heading h2 { margin: 0; font-size: var(--font-size-xl); line-height: var(--line-height-tight); outline: none; }
   .scenarioBackground { flex-shrink: 0; padding: var(--spacing-sm) var(--spacing-mdl); background: var(--color-surface); color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: var(--line-height-body); text-align: start; }
   .scenarioBackground a { color: var(--color-text); text-underline-offset: 0.2em; }

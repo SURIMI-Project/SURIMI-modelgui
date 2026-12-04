@@ -9,7 +9,7 @@ import styles from "./NorthwesternSimulationFlow.module.css";
 const descriptions: Record<number, string> = {
   5: "Short calibration window.",
   10: "Default model-run duration.",
-  30: "Extended scenario exploration.",
+  25: "Extended scenario exploration.",
   50: "Long-horizon ecosystem run.",
 };
 type Props = { options: ExperimentOptions };
@@ -28,7 +28,7 @@ export default function RunSettingsStep({ options }: Props) {
           <div className={styles.durationGrid}>
             {durations.map(item => <YearlyDurationCard key={item.years} years={item.years} isDisabled={!item.allowed}
               description={descriptions[item.years]}
-              unavailableReason={!item.allowed ? "Exceeds the available run duration." : undefined} />)}
+              unavailableReason={!item.allowed ? `Not supported by this scenario’s contract. Runs can end no later than ${new Date(options.maximum_end_date_time!).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.` : undefined} />)}
           </div>
         </RadioGroup>
         {fieldState.invalid ? <p id={durationErrorId} className={styles.error} role="alert">Select an available run duration.</p> : null}

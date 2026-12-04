@@ -1,4 +1,4 @@
-import { FiX } from "react-icons/fi";
+import { FiRotateCcw } from "react-icons/fi";
 import Button from "../../../../components/ui/Button/Button";
 import styles from "./HcrRuleStatus.module.css";
 
@@ -15,6 +15,6 @@ export default function HcrRuleStatus({ status, speciesLabel, onReset }: Props) 
 
   return <Button className={styles.status} data-status={status} variant="ghost" size="sm"
     aria-label={`Restore defaults for ${speciesLabel}`} onPress={onReset}>
-    Adjusted values <FiX aria-hidden="true" />
+    <FiRotateCcw aria-hidden="true" /> Restore defaults
   </Button>;
 }

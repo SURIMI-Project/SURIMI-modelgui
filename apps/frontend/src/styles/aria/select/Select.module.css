@@ -27,6 +27,7 @@
     scrollbar-color: var(--color-map-card-border) transparent;
     outline: none;
   }
+  .comboPopover { min-width: 0; }
   .list::-webkit-scrollbar { width: 8px; }
   .list::-webkit-scrollbar-track { background: transparent; margin-block: var(--spacing-xs); }
   .list::-webkit-scrollbar-thumb { border: 2px solid var(--color-surface); border-radius: var(--radius-pill); background: var(--color-map-card-border); background-clip: padding-box; }

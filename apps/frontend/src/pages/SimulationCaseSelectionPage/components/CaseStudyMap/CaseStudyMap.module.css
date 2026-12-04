@@ -485,7 +485,6 @@
     margin: 0;
   }
   .loadingContent p { margin: 0; line-height: 1.7; }
-  .loadingContent small { opacity: 0.75; }
   .loadingEyebrow { font-size: 0.625rem; letter-spacing: 0.2em; opacity: 0.8; }
   .loadingOrbit {
     display: grid;

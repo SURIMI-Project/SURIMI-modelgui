@@ -2,6 +2,7 @@ import {
   ComboBox as AriaComboBox,
   Label,
   Input,
+  Group,
   Button,
   ListBox,
   ListBoxItem,
@@ -29,7 +30,7 @@ type Props = Omit<ComboBoxProps<SelectOption>, "children" | "defaultItems"> & {
 function ComboBoxControl({ label, placeholder, openOnClick, disabled }: { label: string; placeholder?: string; openOnClick: boolean; disabled: boolean }) {
   const state = useContext(ComboBoxStateContext);
   const input = useRef<HTMLInputElement>(null);
-  return <div className={`${field.control} ${styles.combo}`} onClick={event => {
+  return <Group className={`${field.control} ${styles.combo}`} onClick={event => {
     if (!openOnClick || disabled || (event.target instanceof Element && event.target.closest("button"))) return;
     input.current?.focus();
     if (!state?.isOpen) state?.open(null, "manual");
@@ -37,7 +38,17 @@ function ComboBoxControl({ label, placeholder, openOnClick, disabled }: { label:
     {openOnClick ? <FiSearch className={styles.searchIcon} aria-hidden="true" /> : null}
     <Input ref={input} className={styles.search} placeholder={placeholder} />
     <Button className={styles.toggle} aria-label={`Show ${label.toLowerCase()} options`}><FiChevronDown aria-hidden="true" /></Button>
-  </div>;
+  </Group>;
+}
+function ComboBoxMenu({ renderOption }: Pick<Props, "renderOption">) {
+  return <Popover className={`${styles.popover} ${styles.comboPopover}`}>
+    <ListBox<SelectOption> className={styles.list}
+      renderEmptyState={() => <span className={styles.option}>No matching options</span>}>
+      {(item) => <ListBoxItem id={item.value} textValue={item.label} className={styles.option}>
+        {renderOption ? renderOption(item) : item.label}
+      </ListBoxItem>}
+    </ListBox>
+  </Popover>;
 }
 export default function ComboBox({
   label,
@@ -68,19 +79,7 @@ export default function ComboBox({
         </Text>
       ) : null}
       <FieldError className={field.error}>{errorMessage}</FieldError>
-      <Popover className={styles.popover}>
-        <ListBox<SelectOption> className={styles.list} renderEmptyState={() => <span className={styles.option}>No matching options</span>}>
-          {(item) => (
-            <ListBoxItem
-              id={item.value}
-              textValue={item.label}
-              className={styles.option}
-            >
-              {renderOption ? renderOption(item) : item.label}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
+      <ComboBoxMenu renderOption={renderOption} />
     </AriaComboBox>
   );
 }

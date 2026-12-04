@@ -47,7 +47,6 @@ export type AvailabilityState = {
   title: string;
   message: string;
   onRetry?: () => void;
-  requestId?: string;
 };
 type Props = {
   scenarios: ScenariosResponse;
@@ -429,10 +428,7 @@ const CaseStudyMap = ({ scenarios, status, availability }: Props) => {
                   Try again <FiArrowRight />
                 </Button>
               ) : null}
-              {availability.requestId ? (
-                <small>Reference: {availability.requestId}</small>
-              ) : null}
-              {!availability.pending ? <SessionMenu /> : null}
+              {!availability.pending ? <SessionMenu showName={false} /> : null}
             </section>
           </motion.div>
         ) : null}
