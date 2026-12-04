@@ -5,7 +5,7 @@ import { authErrorMessage } from "./authErrorMessage";
 import Button from "../../components/ui/Button/Button";
 import styles from "./SessionMenu.module.css";
 
-const SessionMenu = ({ disabled = false, avatar = false }: { disabled?: boolean; avatar?: boolean }) => {
+const SessionMenu = ({ disabled = false, avatar = false, showName = true }: { disabled?: boolean; avatar?: boolean; showName?: boolean }) => {
   const session = useCurrentUser();
   const logout = useLogout();
   if (!session.data) return null;
@@ -33,9 +33,9 @@ const SessionMenu = ({ disabled = false, avatar = false }: { disabled?: boolean;
     );
   }
   return (
-    <div className={styles.session}>
+    <div className={styles.session} data-show-name={showName}>
       <div className={styles.sessionActions}>
-        <span className={styles.userName}>{session.data.display_name}</span>
+        {showName ? <span className={styles.userName}>{session.data.display_name}</span> : null}
         <Button
           type="button"
           variant="primary-outlined"

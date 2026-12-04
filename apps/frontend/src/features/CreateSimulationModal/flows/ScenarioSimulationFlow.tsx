@@ -12,7 +12,6 @@ import { useHcrConfiguration } from "../../../serverState/hcrConfigurations/useH
 import { MAX_HCR_BIOMASS_KG, MAX_HCR_FISHING_MORTALITY } from "../components/HarvestControlInputs/limits";
 import ClimateScenarioStep from "./northwestern/ClimateScenarioStep";
 import RunSettingsStep from "./northwestern/RunSettingsStep";
-import { getInitialRule } from "./northwestern/developmentRules";
 import { speciesEntryKey } from "../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import HcrRulesStep from "./northwestern/HcrRulesStep";
 import ReviewStep from "./northwestern/ReviewStep";
@@ -28,16 +27,13 @@ type Props = {
   onComplete: (experiment: Experiment) => void;
 };
 type Screen = "hcr" | "settings" | "climate" | "review";
-const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "How long would you like to run your simulation for?", climate: climateHeading, review: "Review and name your simulation" };
+const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "How long would you like to run your simulation for?", climate: climateHeading, review: "Review your simulation" };
 export default function ScenarioSimulationFlow({ caseLabel, options: latestOptions, onCreate, onClose, onComplete }: Props) {
   // Keep the opened form stable when the query refetches; submission validates
   // against the service's current options again without resetting the draft.
   const [options] = useState(latestOptions);
-  const initialRules = () => {
-    const first = options.species.find(species => species.hcr_eligible);
-    const rule = first && getInitialRule(options, speciesEntryKey(first.species_code, first.life_stage));
-    return rule ? [rule] : [];
-  };
+  // The API sends exactly the supplied rules; an empty list means no HCRs.
+  // Only explicitly selected species belong in the submitted rules.
   const hasHcr = options.species.some(species => species.hcr_eligible);
   const firstStep: Screen = "hcr";
   const [screen, setScreen] = useState<Screen>(firstStep);
@@ -47,12 +43,13 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const transitionLock = useRef(false);
   const direction = useRef(1);
   const firstScreen = useRef(true);
+  const hasNavigated = useRef(false);
   const [mode, setMode] = useState<HcrMode>(hasHcr ? "custom" : "none");
   const heading = useRef<HTMLHeadingElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const form = useForm<SimulationFormValues, unknown, SimulationSubmission>({
     resolver: zodResolver(simulationFormSchema(options)),
-    defaultValues: { name: "", scenario_name: options.scenario_name, end_date_time: "", is_mse_run: false, climate_scenario: null, harvest_control_rules: initialRules(), hcr_configuration_id: null },
+    defaultValues: { name: "", scenario_name: options.scenario_name, end_date_time: "", is_mse_run: false, climate_scenario: null, harvest_control_rules: [], hcr_configuration_id: null },
     mode: "onBlur",
   });
   const draftValues = useWatch({ control: form.control });
@@ -65,10 +62,11 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const submitting = form.formState.isSubmitting;
   const datesAvailable = Boolean(options.start_date_time && options.maximum_end_date_time);
   const canSubmit = datesAvailable && savedReady;
+  const selectedRuleCount = mode === "saved" ? configuration.data?.rules.length ?? 0 : draftValues.harvest_control_rules?.length ?? 0;
   const blockedReason = transitioning ? "Moving between steps…" : submitting ? "Your simulation is being submitted."
     : !datesAvailable ? "Simulation date limits are unavailable. Try reopening the setup."
     : !savedReady ? "Choose a supported saved configuration and wait for it to finish loading."
-    : screen === "hcr" && mode === "custom" && !draftValues.harvest_control_rules?.length ? "Configure at least one rule, or choose Continue without configuration."
+    : screen === "hcr" && selectedRuleCount === 0 ? "Select at least one species to continue with harvest control rules, or choose ‘Continue Without Harvest Control Rules’ to skip them."
     : screen === "hcr" && hasIssue(["harvest_control_rules", "hcr_configuration_id"]) ? "Complete each rule: positive biomass limit and biomass base, within 3,300,000,000 tonnes, and fishing mortality greater than 0 and up to 100 per year."
     : screen === "settings" && hasIssue(["end_date_time"]) ? "Select a run duration to continue."
     : screen === "climate" && hasIssue(["climate_scenario"]) ? "Select a climate scenario to continue."
@@ -77,7 +75,12 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
     : null;
   const actionLabel = screen === "review" ? "CREATE SIMULATION" : "NEXT";
   const actionDisabled = submitting || (!transitioning && Boolean(blockedReason));
-  const actionButton = <Button type="submit" isDisabled={actionDisabled} aria-disabled={transitioning || actionDisabled || undefined} isPending={submitting}>{actionLabel}</Button>;
+  const actionButton = <Button type="submit" isDisabled={actionDisabled} aria-disabled={transitioning || actionDisabled || undefined} isPending={submitting}>
+    <span className={styles.actionLabel} data-pending={submitting || undefined}>
+      <span aria-hidden={submitting}>{actionLabel}</span>
+      {screen === "review" ? <span aria-hidden={!submitting}>CREATING…</span> : null}
+    </span>
+  </Button>;
   useEffect(() => {
     let cancelled = false;
     body.current?.scrollTo({ top: 0 });
@@ -97,11 +100,12 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   }, [screen, controls, reducedMotion]);
   useEffect(() => {
     if (transitioning) return;
-    if (screen === "review") body.current?.querySelector<HTMLInputElement>('input[name="name"]')?.focus({ preventScroll: true });
-    else heading.current?.focus({ preventScroll: true });
+    const speciesSearch = screen === "hcr" && !hasNavigated.current ? body.current?.querySelector<HTMLInputElement>('input[role="combobox"]:not(:disabled)') : null;
+    (speciesSearch ?? heading.current)?.focus({ preventScroll: true });
   }, [screen, transitioning]);
   const goToScreen = async (destination: Screen) => {
     if (transitionLock.current || submitting || destination === screen) return;
+    hasNavigated.current = true;
     transitionLock.current = true;
     setTransitioning(true);
     const order: Screen[] = ["hcr", "settings", "climate", "review"];
@@ -111,17 +115,13 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   };
   const changeMode = (next: HcrMode) => {
     setMode(next);
-    form.setValue("harvest_control_rules", next === "saved" ? undefined : next === "custom" ? initialRules() : [], { shouldDirty: true });
+    form.setValue("harvest_control_rules", next === "saved" ? undefined : [], { shouldDirty: true });
     form.setValue("hcr_configuration_id", null, { shouldDirty: true });
     form.clearErrors(["harvest_control_rules", "hcr_configuration_id"]);
   };
   const next = async () => {
     if (blockedReason) return;
     if (screen === "hcr") {
-      if (mode === "custom" && !form.getValues("harvest_control_rules")?.length) {
-        form.setError("harvest_control_rules", { message: "Configure at least one rule or continue without configuration." });
-        return;
-      }
       if (mode === "saved" && !configurationId) {
         form.setError("hcr_configuration_id", { message: "Select a saved configuration." });
         return;
@@ -138,8 +138,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
     form.clearErrors("root");
     let experiment: Experiment;
     try {
-      // Temporary one-year run for controller integration checks, regardless of UI duration.
-      experiment = await onCreate({ ...payload, end_date_time: "2014-01-01T00:00:00Z", name: payload.name.trim(), is_mse_run: false });
+      experiment = await onCreate({ ...payload, name: payload.name.trim(), is_mse_run: false });
     } catch (error) {
       const message = error instanceof AppError ? error.message : "Could not create the simulation. Please try again.";
       form.setError("root.server", { message });
@@ -155,7 +154,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
     onComplete(experiment);
   });
   return <FormProvider {...form}>
-    <form className={styles.root} noValidate onSubmit={event => {
+    <form className={styles.root} data-screen={screen} noValidate onSubmit={event => {
       if (blockedReason) { event.preventDefault(); return; }
       if (screen === "review") { void create(event); }
       else { event.preventDefault(); void next(); }
@@ -166,6 +165,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
         <fieldset className={local.fieldset} data-screen={screen} disabled={submitting || transitioning}>
           <div hidden={screen !== "settings"}><RunSettingsStep options={options} /></div>
           <div className={local.hcrStep} hidden={screen !== "hcr"}><HcrRulesStep headingRef={heading} options={options} mode={mode} onModeChange={changeMode}
+            onContinueWithoutRules={() => { changeMode("none"); void goToScreen("settings"); }}
             configuration={configuration.data} configurationLoading={mode === "saved" && Boolean(configurationId) && configuration.isFetching}
             configurationError={configuration.isError} retryConfiguration={() => { void configuration.refetch(); }} /></div>
           {screen === "climate" ? <ClimateScenarioStep options={options} /> : null}
@@ -186,13 +186,10 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
           else if (screen === "climate") void goToScreen("settings");
           else { if (hasHcr && mode === "none") changeMode("custom"); void goToScreen("hcr"); }
         }}>{screen === firstStep ? "CANCEL" : "PREVIOUS"}</Button>
-        {submitting ? <p className={styles.notice} role="status">Submitting simulation…</p> : null}
         <div className={styles.footerActions}>
-          {screen === "hcr" && hasHcr ? <Button variant="ghost" size="sm" type="button" isDisabled={submitting || transitioning || !datesAvailable}
-            onPress={() => { changeMode("none"); void goToScreen("settings"); }}>Continue without configuration</Button> : null}
-          <TooltipTrigger delay={250} isDisabled={!blockedReason || transitioning}>
+          <TooltipTrigger delay={250} isDisabled={!blockedReason || transitioning || submitting}>
             <DisabledTooltipTarget label={actionLabel} isDisabled={actionDisabled}>{actionButton}</DisabledTooltipTarget>
-            <Tooltip>{blockedReason}</Tooltip>
+            <Tooltip className={screen === "hcr" ? undefined : styles.laterStepTooltip}>{blockedReason}</Tooltip>
           </TooltipTrigger>
         </div>
       </footer>

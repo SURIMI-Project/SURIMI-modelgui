@@ -3,7 +3,6 @@ import { normalizeSimulationCaseId } from "../../data/simulationCases";
 import Button from "../../components/ui/Button/Button";
 import { authErrorMessage } from "../../features/auth/authErrorMessage";
 import { scenarioErrorMessage } from "../../features/scenarios/scenarioErrorMessage";
-import { AppError } from "../../network/errors/appError";
 import { useCurrentUser } from "../../serverState/auth/useCurrentUser";
 import { useScenarios } from "../../serverState/scenarios/useScenarios";
 import CaseStudyMap, { type AvailabilityState } from "./components/CaseStudyMap/CaseStudyMap";
@@ -47,7 +46,6 @@ const SimulationCaseSelectionPage = () => {
       title: pending ? "Loading case studies" : "Unable to load case studies",
       message: pending ? "Checking available marine ecosystems and scenarios…" : scenarioErrorMessage(scenarios.error),
       onRetry: pending ? undefined : retry,
-      requestId: scenarios.error instanceof AppError ? scenarios.error.requestId : undefined,
     };
   }
 

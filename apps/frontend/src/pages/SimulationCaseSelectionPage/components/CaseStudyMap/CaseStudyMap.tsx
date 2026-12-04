@@ -47,7 +47,6 @@ export type AvailabilityState = {
   title: string;
   message: string;
   onRetry?: () => void;
-  requestId?: string;
 };
 type Props = {
   scenarios: ScenariosResponse;
@@ -154,8 +153,8 @@ const CaseStudyMap = ({ scenarios, status, availability }: Props) => {
               className={styles.bayBackground}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.4 }}
+              exit={{ opacity: 0, transition: { duration: reducedMotion ? 0 : 0.7, delay: reducedMotion ? 0 : 0.1, ease: "easeInOut" } }}
+              transition={{ duration: reducedMotion ? 0 : 0.4, ease: "easeInOut" }}
               aria-hidden="true"
             >
               <img src="/anchovy-bay-bg.png" alt="" />
@@ -344,12 +343,8 @@ const CaseStudyMap = ({ scenarios, status, availability }: Props) => {
             </a>
           ) : null}
           {selected !== "anchovy-bay" ? (
-            <a
-              href="https://www.naturalearthdata.com/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Map context: Natural Earth
+            <a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">
+              Terrain and outlines: Natural Earth
             </a>
           ) : null}
         </footer>
@@ -364,15 +359,16 @@ const CaseStudyMap = ({ scenarios, status, availability }: Props) => {
             BACK TO CASE STUDIES
           </Button>
           <TooltipTrigger delay={250} isDisabled={worldConfig.creationEnabled}>
-            <DisabledTooltipTarget label="Set up scenario: this use case is under construction." isDisabled={!worldConfig.creationEnabled}>
+            <DisabledTooltipTarget label="Set up scenario: Work in progress." isDisabled={!worldConfig.creationEnabled}>
               <Button
+                className={styles.setupScenarioButton}
                 isDisabled={Boolean(availability) || !available.has(selected) || !worldConfig.creationEnabled}
                 onPress={() => setSetupOpen(true)}
               >
                 SET UP SCENARIO
               </Button>
             </DisabledTooltipTarget>
-            <Tooltip>This use case is under construction.</Tooltip>
+            <Tooltip>Work in progress</Tooltip>
           </TooltipTrigger>
         </nav>
       ) : null}
@@ -432,10 +428,7 @@ const CaseStudyMap = ({ scenarios, status, availability }: Props) => {
                   Try again <FiArrowRight />
                 </Button>
               ) : null}
-              {availability.requestId ? (
-                <small>Reference: {availability.requestId}</small>
-              ) : null}
-              {!availability.pending ? <SessionMenu /> : null}
+              {!availability.pending ? <SessionMenu showName={false} /> : null}
             </section>
           </motion.div>
         ) : null}

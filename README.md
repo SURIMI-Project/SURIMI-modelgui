@@ -32,18 +32,24 @@ docker compose -f deployments/compose.local.yml down
 With npm installed, the same as shortcuts: `npm run docker:up`,
 `npm run docker:down`, `npm run docker:logs`.
 
-There are two compose files; use one or the other, never both together:
+Choose one Compose file; run it alone:
 
 - `deployments/compose.local.yml` builds the images from this checkout
   (`ghcr.io/surimi-project/surimi-modelgui-backend-api:local`,
   `ghcr.io/surimi-project/surimi-modelgui-web:local`): for local work.
+- `deployments/compose.fe.local.yml` builds the same backend stack without the
+  web container, for a frontend started separately with `npm run dev` on
+  <http://localhost:5173>. Keycloak starts and SSO is enabled by default;
+  sign-in redirects return to port 5173. Rebuild and start with
+  `docker compose -f deployments/compose.fe.local.yml up --build -d`.
+  This uses the same database volume as the other files.
 - `deployments/compose.yml` runs images by name and tag (`BACKEND_IMAGE`,
   `BACKEND_TAG`, `WEB_IMAGE`, `WEB_TAG` in `.env`, tag `develop`): what the
   develop server runs. A push to `develop` deploys there automatically: CI builds only the
   images that changed and restarts only the services that changed
   ([develop-deployment](docs/features/develop-deployment/README.md)).
 
-The two files are identical apart from `image` and `build`; CI checks it.
+The image and local files are identical apart from `image` and `build`; CI checks it.
 
 - The stack is the web app (nginx), the backend API, the worker, and
   PostgreSQL. On start, the database and its user are created and migrated,

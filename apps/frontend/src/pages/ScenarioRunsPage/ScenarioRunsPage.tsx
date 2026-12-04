@@ -6,12 +6,13 @@ import { FiBarChart2 } from "react-icons/fi";
 import Tag from "../../components/ui/Tag/Tag";
 import Button from "../../components/ui/Button/Button";
 import BackButton from "../../components/ui/BackButton/BackButton";
+import CaseStudySidebar from "../../components/presentational/CaseStudySidebar/CaseStudySidebar";
 import Checkbox from "../../components/ui/Checkbox/Checkbox";
 import Pagination from "../../components/ui/Pagination/Pagination";
 import Tooltip, { TooltipTrigger } from "../../components/ui/Tooltip/Tooltip";
 import Table, { TableHeader, Column, TableBody, Row, Cell } from "../../components/ui/Table/Table";
 import { scenarioWorldContent } from "../../../mock-data/content/caseIntroductions";
-import { getSimulationCaseById, normalizeSimulationCaseId, simulationCaseStudies } from "../../data/simulationCases";
+import { getSimulationCaseById, normalizeSimulationCaseId, simulationCaseStudies, type SimulationCaseId } from "../../data/simulationCases";
 import { useExperiments } from "../../serverState/experiments/useExperiments";
 import { useExperimentEvents } from "../../serverState/events/useExperimentEvents";
 import ScenarioOutputModal from "../../features/ScenarioOutputModal/ScenarioOutputModal";
@@ -117,12 +118,24 @@ export default function ScenarioRunsPage() {
     next.set("size", String(nextSize));
     setParams(next);
   };
+  const filterCase = (id: SimulationCaseId) => {
+    const next = new URLSearchParams(params);
+    if (selectedCase === id) next.delete("case");
+    else next.set("case", id);
+    next.set("page", "1");
+    next.delete("run");
+    next.delete("compare");
+    setCompared([]);
+    setParams(next);
+  };
   const emptyMessage = invalidCase ? "Unknown case study. Return to case studies to choose a case."
     : experiments.isPending ? "Loading scenario runs…"
     : experiments.isError ? listErrorMessage(experiments.error)
     : "No scenario runs found.";
 
   return <section className={styles.page} aria-label={title}>
+    <div className={styles.workspace}>
+    <CaseStudySidebar selectedCase={selectedCase} onSelect={filterCase} />
     <div className={styles.container}>
       <header className={styles.header}>
         <div className={styles.heading}>
@@ -176,6 +189,7 @@ export default function ScenarioRunsPage() {
             onPageChange={next => setPagination(next)} onPageSizeChange={next => setPagination(1, next)} /> : null}
         </footer> : null}
       </div>
+    </div>
     </div>
     {outputOpen ? <ScenarioOutputModal key={`${outputRunId}:${comparisonRunId ?? ""}`} experimentId={outputRunId ?? ""} comparisonId={comparisonRunId} scenarioName={study?.scenarioName} isOpen onClose={closeOutput} /> : null}
   </section>;

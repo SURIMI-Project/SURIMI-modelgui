@@ -14,7 +14,7 @@ type Props = {
 export default function CreateSimulationModal({ isOpen, onClose, title, isSubmitting = false, children }: Props) {
   return <Modal appearance="marine" opened={isOpen} onClose={() => { if (!isSubmitting) onClose(); }}
     compactHeader title={title} size="var(--layout-setup-max)" bodyClassName={styles.modalBody}
-    closeOnClickOutside={false} closeOnEscape={!isSubmitting} withCloseButton={!isSubmitting}>
+    closeOnClickOutside={false} closeOnEscape={!isSubmitting} isCloseDisabled={isSubmitting}>
     {isOpen ? children : null}
   </Modal>;
 }
