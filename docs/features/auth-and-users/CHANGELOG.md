@@ -12,6 +12,79 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-08 — Admins delete users (ADR 0013)
+
+**Status:** built. `DELETE /api/v1/admin/users/{id}` → 204, as ADR 0013
+decided on 2026-11-03 but never built: the `users.deleted_at` column existed
+and every lookup already skipped deleted users, but nothing set it. Asked by
+the user, 2026-12-08, with the console's user screens.
+
+In one transaction: e-mail `deleted-<id>@deleted.invalid`, username
+`deleted-<id>`, first and last name `NULL`, display name "Deleted user",
+password hash `NULL`, `is_active` false, `deleted_at` now; sessions revoked
+with the new reason `deleted`; `identities` and `hcr_configurations` rows
+deleted; `ip` and `user_agent` of the user's `login_events` nulled; the keys
+`username`, `email`, `first_name`, `last_name`, `display_name` removed from
+the details of audit events about the user; audit event `user.deleted` with
+the role and account kind. The row, experiments, sign-in counts and audit
+events keep the user id. Refused for your own account (422), the last active
+admin (409 `last_admin`) and a user with experiments not in a final state
+(409 `user_has_unfinished_experiments`, `details.unfinished_experiments`).
+Reasons and rejected options: [README.md](README.md#decisions). A deleted
+user's original e-mail and username are free again; the repository
+docstrings that said "never reused" were corrected.
+
+`apps/backend/`:
+
+- `src/surimi_backend/users/router.py` — the route, its description and the 409 text.
+- `src/surimi_backend/users/service.py` — `delete_user`, `UnfinishedExperimentsError`.
+- `src/surimi_backend/users/repository.py` — `unfinished_experiments`, `remove_personal_data`, `PERSONAL_AUDIT_KEYS`; docstrings of `email_taken` and `username_taken`.
+- `tests/test_admin_users.py` — 4 tests: everything above checked in the database after a delete (row, identities, HCR configurations, sign-ins without IP, experiment kept, audit details clean), the session ends, sign-in fails, 404 after, e-mail and username reusable; own account 422; unfinished experiments 409 (queued, running; a cancelled one does not count); members get 403.
+- `tests/test_health.py` — the OpenAPI document has the `delete` operation.
+
+Also `resources/bruno/surimi-modelgui/api/admin/users/delete user.yml`,
+[README.md](README.md) (decisions, use case, API table, revocation reasons),
+`docs/database/schema.dbml` (notes) and
+[ADR 0013](../../decisions/0013-data-retention.md) (the row says built).
+
+**Verified:** Ruff, format, mypy strict clean; 356 tests pass, integration
+tests included (PostgreSQL in Docker); through the console in Edge (see the
+[backend-console changelog](../backend-console/CHANGELOG.md)). **Not
+verified:** the Bruno request against a running API; an SSO user signing in
+again after being deleted (designed to create a new account, read from
+source).
+
+---
+
+## 2026-12-08 — Admins choose whether a password is temporary
+
+**Status:** built. `POST /api/v1/admin/users` and
+`POST /api/v1/admin/users/{id}/reset-password` take an optional
+`must_change_password` (default `true`, the old behaviour). With `false` the
+password the admin sets stays valid, and a reset also clears a pending change.
+A reset still ends all the user's sessions. The choice is stored in the
+`details` of the `user.created` and `user.password_reset` audit events. Asked
+by the user, 2026-12-08, for accounts that should not change the password set
+by an admin.
+
+`apps/backend/`:
+
+- `src/surimi_backend/users/schemas.py` — `must_change_password` on `UserIn` and `PasswordResetIn`, with descriptions and examples for OpenAPI.
+- `src/surimi_backend/users/router.py` — passes it on; reset summary reworded.
+- `src/surimi_backend/users/service.py` — `reset_password` takes `must_change_password` (required keyword); both audit events record it.
+- `tests/test_admin_users.py` — 2 new tests (create with `false`: sign-in needs no change and `/auth/me` answers 200; reset with `false` on a user who had to change: sessions still end, the flag is cleared), audit details checked in the existing tests too.
+
+Also `resources/bruno/surimi-modelgui/api/admin/users/post user.yml` and
+`post user reset password.yml` (body field and docs), and [README.md](README.md)
+(decision, use case, API table).
+
+**Verified:** Ruff, format, mypy strict clean; 352 tests pass, integration
+tests included (PostgreSQL in Docker). **Not verified:** the Bruno requests
+against a running API. The backend console's
+screens for both came the same day ([backend-console](../backend-console/CHANGELOG.md)).
+
+---
+
 ## 2026-11-17 — A refused SSO sign-in says what it received
 
 **Status:** built. `auth.sso_no_role` now also logs `role_claim`,

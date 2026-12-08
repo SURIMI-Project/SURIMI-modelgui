@@ -55,6 +55,15 @@ async function errorText(res) {
   try {
     const body = await res.json();
     if (body && body.error && body.error.message) message = body.error.message;
+    // FastAPI's own 422 for a body that fails the schema: {"detail": [{loc, msg}]}.
+    else if (body && Array.isArray(body.detail) && body.detail.length > 0) {
+      message = body.detail
+        .map((d) => {
+          const field = Array.isArray(d.loc) ? d.loc.filter((p) => p !== "body").join(".") : "";
+          return field ? `${field}: ${d.msg}` : d.msg;
+        })
+        .join("; ");
+    }
   } catch {
     // not JSON: keep the status
   }
@@ -278,6 +287,21 @@ async function loadScenarios() {
   for (const s of scenarios) list.append(el("li", s.name));
 }
 
+// --- users (admins) ------------------------------------------------------------
+// The list and a form to create a local user (POST /admin/users). Each user has
+// a Manage button that opens a panel under the row with: details (role and
+// names, PATCH /admin/users/{id}), password (POST …/reset-password, local users
+// only), access (activate or deactivate, PATCH is_active) and delete
+// (DELETE /admin/users/{id}). New passwords choose must_change_password, default
+// true as in the API. On the admin's own row only the names can change: a reset
+// or deactivation would end their own session, and the API refuses deleting
+// yourself; they change their password on the Home tab. An SSO user's role and
+// names come from the provider and are shown read-only. The API checks all of
+// it again.
+
+const USER_COLUMNS = 9;
+let managedUser = null; // id of the user whose panel stays open across a reload
+
 async function loadUsers() {
   const body = $("users");
   body.replaceChildren();
@@ -293,6 +317,11 @@ async function loadUsers() {
     const tr = el("tr");
     const role = el("td", u.role);
     if (u.role_source === "idp") role.append(" ", el("span", "SSO", "badge"));
+    const action = el("td", undefined, "actions-cell");
+    const detail = el("tr", undefined, "detail-row");
+    detail.hidden = true;
+    const manage = manageButton(u, detail);
+    action.append(manage);
     tr.append(
       el("td", u.display_name),
       el("td", u.username),
@@ -300,11 +329,371 @@ async function loadUsers() {
       role,
       el("td", u.account === "sso" ? "SSO" : "Local"),
       el("td", u.is_active ? "yes" : "no"),
+      el("td", u.has_password ? (u.must_change_password ? "yes" : "no") : "—"),
       el("td", when(u.last_login_at)),
+      action,
     );
-    body.append(tr);
+    body.append(tr, detail);
+    if (u.id === managedUser) openManage(u, detail, manage, false);
   }
 }
+
+function manageButton(u, detail) {
+  const button = el("button", "Manage", "secondary small-button");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  button.addEventListener("click", () => {
+    if (detail.hidden) openManage(u, detail, button, true);
+    else closeManage(detail, button);
+  });
+  return button;
+}
+
+function openManage(u, detail, button, focus) {
+  managedUser = u.id;
+  detail.replaceChildren(managePanel(u, detail, button));
+  detail.hidden = false;
+  button.textContent = "Close";
+  button.setAttribute("aria-expanded", "true");
+  if (focus) detail.querySelector("h3").focus();
+}
+
+function closeManage(detail, button) {
+  managedUser = null;
+  detail.hidden = true;
+  button.textContent = "Manage";
+  button.setAttribute("aria-expanded", "false");
+  button.focus();
+}
+
+// After a change: say what happened and reload the list. The panel reopens
+// unless `close` (the user is gone or the panel's work is done).
+function userChanged(text, close = false) {
+  if (close) managedUser = null;
+  showUsersNotice(text);
+  loadUsers();
+}
+
+function managePanel(u, detail, opener) {
+  const td = el("td");
+  td.colSpan = USER_COLUMNS;
+  const title = el("h3", `Manage ${u.display_name} (${u.username})`);
+  title.tabIndex = -1;
+  const grid = el("div", undefined, "manage-grid");
+  grid.append(detailsBox(u), passwordBox(u), accessBox(u));
+  const close = el("button", "Close", "secondary");
+  close.type = "button";
+  close.addEventListener("click", () => closeManage(detail, opener));
+  const actions = el("div", undefined, "actions");
+  actions.append(close);
+  td.append(title, grid, actions);
+  return td;
+}
+
+function userBox(heading) {
+  const section = el("section", undefined, "manage-box");
+  section.append(el("h4", heading));
+  return section;
+}
+
+function errorLine() {
+  const p = el("p", undefined, "error");
+  p.setAttribute("role", "alert");
+  p.hidden = true;
+  return p;
+}
+
+function showLine(p, text) {
+  p.textContent = text || "";
+  p.hidden = !text;
+}
+
+function userField(label, name, value, { disabled = false, note, max } = {}) {
+  const wrap = el("label", `${label} `);
+  if (note) wrap.append(el("span", note, "muted small"));
+  const input = el("input");
+  input.name = name;
+  input.value = value || "";
+  input.disabled = disabled;
+  input.autocomplete = "off";
+  if (max) input.maxLength = max;
+  wrap.append(input);
+  return { wrap, input };
+}
+
+// Role and names (PATCH /admin/users/{id}); only the fields that changed are sent.
+function detailsBox(u) {
+  const section = userBox("Details");
+  const form = el("form");
+  form.noValidate = true;
+  const sso = u.account === "sso";
+  const self = u.id === me.id;
+
+  const roleLabel = el("label", "Role ");
+  const roleNote =
+    u.role_source === "idp" ? "(from SSO, set at every sign-in)" : self ? "(another admin changes yours)" : "";
+  if (roleNote) roleLabel.append(el("span", roleNote, "muted small"));
+  const role = el("select");
+  role.name = "role";
+  for (const r of ["member", "admin"]) {
+    const option = el("option", r);
+    option.value = r;
+    option.selected = r === u.role;
+    role.append(option);
+  }
+  role.disabled = u.role_source === "idp" || self;
+  roleLabel.append(role);
+
+  const nameNote = sso ? "(from the sign-in provider)" : "";
+  const first = userField("First name", "first_name", u.first_name, { disabled: sso, note: nameNote, max: 100 });
+  const last = userField("Last name", "last_name", u.last_name, { disabled: sso, note: nameNote, max: 100 });
+  const display = userField("Display name", "display_name", u.display_name, { disabled: sso, note: nameNote, max: 200 });
+
+  const error = errorLine();
+  const save = el("button", "Save details");
+  save.type = "submit";
+  save.disabled = role.disabled && sso;
+  const actions = el("div", undefined, "actions");
+  actions.append(save);
+  form.append(roleLabel, first.wrap, last.wrap, display.wrap, error, actions);
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    showLine(error, "");
+    const changes = {};
+    if (!role.disabled && role.value !== u.role) changes.role = role.value;
+    if (!sso) {
+      for (const [input, key] of [[first.input, "first_name"], [last.input, "last_name"], [display.input, "display_name"]]) {
+        const value = input.value.trim();
+        if (value !== (u[key] || "")) {
+          if (!value) return showLine(error, "Names cannot be empty.");
+          changes[key] = value;
+        }
+      }
+    }
+    if (Object.keys(changes).length === 0) return showLine(error, "Nothing changed.");
+    busy(save, async () => {
+      const res = await call("PATCH", `/admin/users/${u.id}`, changes);
+      if (res.status === 401) return signedOut("Your session has ended. Sign in again.");
+      if (!res.ok) return showLine(error, await errorText(res));
+      const updated = await res.json();
+      if (self) {
+        me = updated;
+        $("bar-name").textContent = `${me.display_name} (${me.role})`;
+      }
+      userChanged(`Saved ${updated.username}: ${Object.keys(changes).join(", ").replaceAll("_", " ")}.`);
+    });
+  });
+  section.append(form);
+  return section;
+}
+
+// A new password (POST /admin/users/{id}/reset-password), local users only.
+function passwordBox(u) {
+  const section = userBox("Password");
+  if (!u.has_password) {
+    section.append(el("p", "SSO users have no password here: they sign in through their provider.", "muted small"));
+    return section;
+  }
+  if (u.id === me.id) {
+    section.append(el("p", "Change your own password on the Home tab.", "muted small"));
+    return section;
+  }
+  const form = el("form", undefined, "reset-form");
+  form.noValidate = true;
+
+  // A hidden username field lets password managers pair the new password with the right account.
+  const login = el("input");
+  login.name = "username";
+  login.autocomplete = "username";
+  login.value = u.username;
+  login.hidden = true;
+
+  const passwordLabel = el("label", "New password ");
+  passwordLabel.append(el("span", "(at least 12 characters)", "muted small"));
+  const password = el("input");
+  password.type = "password";
+  password.name = "password";
+  password.required = true;
+  password.minLength = 12;
+  password.autocomplete = "new-password";
+  passwordLabel.append(password);
+
+  const reveal = checkLabel("Show the password", false);
+  reveal.input.addEventListener("change", () => {
+    password.type = reveal.input.checked ? "text" : "password";
+  });
+  const mustChange = checkLabel("The user must change this password at the next sign-in", true);
+
+  const error = errorLine();
+  const submit = el("button", "Set password");
+  submit.type = "submit";
+  const actions = el("div", undefined, "actions");
+  actions.append(submit);
+  form.append(
+    login,
+    passwordLabel,
+    reveal.label,
+    mustChange.label,
+    el("p", `All of ${u.username}'s sessions end, whatever you choose.`, "muted small"),
+    error,
+    actions,
+  );
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    showLine(error, "");
+    if (password.value.length < 12) return showLine(error, "The password needs at least 12 characters.");
+    const must = mustChange.input.checked;
+    busy(submit, async () => {
+      const res = await call("POST", `/admin/users/${u.id}/reset-password`, {
+        temporary_password: password.value,
+        must_change_password: must,
+      });
+      if (res.status === 401) return signedOut("Your session has ended. Sign in again.");
+      if (!res.ok) return showLine(error, await errorText(res));
+      password.value = "";
+      userChanged(
+        `New password set for ${u.username}: ` +
+          (must ? "they must change it at the next sign-in. " : "it stays valid. ") +
+          "Their sessions have ended.",
+      );
+    });
+  });
+  section.append(form);
+  return section;
+}
+
+// Activate or deactivate (PATCH is_active), and delete (DELETE /admin/users/{id}).
+function accessBox(u) {
+  const section = userBox("Access");
+  if (u.id === me.id) {
+    section.append(el("p", "You cannot deactivate or delete your own account.", "muted small"));
+    return section;
+  }
+  const error = errorLine();
+  section.append(
+    el(
+      "p",
+      u.is_active
+        ? "Active: the user can sign in. Deactivating ends their sessions at once; it can be undone."
+        : "Deactivated: the user cannot sign in. Activating lets them sign in again.",
+      "small",
+    ),
+  );
+  const toggle = el("button", u.is_active ? "Deactivate" : "Activate", "secondary");
+  toggle.type = "button";
+  toggle.addEventListener("click", () =>
+    busy(toggle, async () => {
+      showLine(error, "");
+      if (u.is_active && !window.confirm(`Deactivate ${u.username}? They cannot sign in, and their sessions end now.`)) return;
+      const res = await call("PATCH", `/admin/users/${u.id}`, { is_active: !u.is_active });
+      if (res.status === 401) return signedOut("Your session has ended. Sign in again.");
+      if (!res.ok) return showLine(error, await errorText(res));
+      userChanged(u.is_active ? `Deactivated ${u.username}; their sessions have ended.` : `Activated ${u.username}.`);
+    }),
+  );
+
+  const remove = el("button", "Delete user", "danger");
+  remove.type = "button";
+  remove.addEventListener("click", () =>
+    busy(remove, async () => {
+      showLine(error, "");
+      const sure = window.confirm(
+        `Delete ${u.username}? This cannot be undone.\n\n` +
+          "Their e-mail, username, names, password, sign-in identities and saved HCR " +
+          "configurations are removed now, and their sessions end. Their experiments " +
+          "stay, owned by “Deleted user”. The e-mail and username can be used again.",
+      );
+      if (!sure) return;
+      const res = await call("DELETE", `/admin/users/${u.id}`);
+      if (res.status === 401) return signedOut("Your session has ended. Sign in again.");
+      if (!res.ok) return showLine(error, await errorText(res));
+      userChanged(`Deleted ${u.username}. Their experiments are kept.`, true);
+    }),
+  );
+  const actions = el("div", undefined, "actions");
+  actions.append(toggle, remove);
+  section.append(
+    actions,
+    el(
+      "p",
+      "Delete removes the user's personal data for good. A user with experiments that have " +
+        "not finished cannot be deleted: cancel them first.",
+      "muted small",
+    ),
+    error,
+  );
+  return section;
+}
+
+function checkLabel(text, checked) {
+  const label = el("label", undefined, "check");
+  const input = el("input");
+  input.type = "checkbox";
+  input.checked = checked;
+  label.append(input, el("span", text));
+  return { label, input };
+}
+
+function showUsersNotice(text) {
+  $("users-notice").textContent = text;
+  $("users-notice").hidden = false;
+}
+
+$("user-create-form").show_password.addEventListener("change", (event) => {
+  $("user-create-form").password.type = event.currentTarget.checked ? "text" : "password";
+});
+
+$("user-create-clear").addEventListener("click", () => {
+  $("user-create-form").reset();
+  $("user-create-form").password.type = "password";
+  setError("user-create-error", "");
+  $("user-create-done").hidden = true;
+});
+
+$("user-create-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  setError("user-create-error", "");
+  $("user-create-done").hidden = true;
+  const value = (name) => form[name].value.trim();
+  for (const [name, label] of [
+    ["email", "an e-mail"],
+    ["username", "a username"],
+    ["first_name", "a first name"],
+    ["last_name", "a last name"],
+  ]) {
+    if (!value(name)) return setError("user-create-error", `Give ${label}.`);
+  }
+  if (form.password.value.length < 12) {
+    return setError("user-create-error", "The password needs at least 12 characters.");
+  }
+  const must = form.must_change_password.checked;
+  const request = {
+    email: value("email"),
+    username: value("username"),
+    first_name: value("first_name"),
+    last_name: value("last_name"),
+    role: form.role.value,
+    temporary_password: form.password.value,
+    must_change_password: must,
+  };
+  if (value("display_name")) request.display_name = value("display_name");
+  busy(form.querySelector("button[type=submit]"), async () => {
+    const res = await call("POST", "/admin/users", request);
+    if (res.status === 401) return signedOut("Your session has ended. Sign in again.");
+    if (!res.ok) return setError("user-create-error", await errorText(res));
+    const created = await res.json();
+    form.reset();
+    form.password.type = "password";
+    $("user-create-done").textContent =
+      `Created ${created.username} (${created.role}). They sign in with the password you set` +
+      (must ? " and must change it first." : "; it stays valid.");
+    $("user-create-done").hidden = false;
+    loadUsers();
+  });
+});
 
 // --- new experiment (everyone) -------------------------------------------------
 // The form is built from GET /scenarios/{name}/experiment-options: every species

@@ -29,6 +29,11 @@ users. Every sign-in is recorded.
 | Access removed at the provider → the refused sign-in also ends that SSO user's open sessions | Otherwise a refresh token keeps working for up to 12 h after access was taken away | this file |
 | Demotion from admin at the provider ends the user's sessions | An admin page left open must not keep working | this file |
 | SSO sessions end after 12 h (`SSO_SESSION_MAX_AGE_HOURS`) | Bounds how long a role removed at the provider keeps working for a user who never signs in again | [ADR 0004](../../decisions/0004-authentication-local-and-oidc.md) |
+| An admin who creates a local user or resets a password chooses `must_change_password`, default `true` (user, 2026-12-08) | Test, demo and script accounts need a password that stays valid. `true` by default so a caller that leaves the field out keeps the old behaviour; rejected: default `false`, which would quietly weaken every existing caller. The field name `temporary_password` is kept, not renamed to `password`, so existing calls keep working. The choice is in the audit details, because with `false` the admin keeps knowing a working password | this file |
+| `DELETE /admin/users/{id}` anonymises the row and keeps it (user, 2026-12-08) | ADR 0013's rule. A hard delete would fail on the owner of every experiment (`RESTRICT`) and break sign-in totals | [ADR 0013](../../decisions/0013-data-retention.md) |
+| On delete: e-mail `deleted-<id>@deleted.invalid`, username `deleted-<id>`, first and last name `NULL`, display name "Deleted user", password hash `NULL`, sessions revoked (`deleted`), identities and saved HCR configurations deleted, IP and user agent of their `login_events` nulled, `username`, `email` and name keys removed from the details of audit events about them; the audit event `user.deleted` keeps the role and account kind | ADR 0013 lists the personal fields; ADR 0016 adds first and last name. The placeholders are unique, so the unique e-mail and username indexes hold. Identities go because `(provider, sub)` identifies the person; an SSO user who signs in again therefore gets a new, empty account, if the provider still grants a role (rejected: keep the identity so a deleted SSO user stays refused, which keeps an identifier of a person we were asked to remove; deactivating is the way to block someone). HCR configurations go because only their owner could ever see them | this file |
+| A deleted user's original e-mail and username are free again | A consequence of ADR 0013 replacing them. Uniqueness still includes deleted rows (ADR 0016), which now hold placeholders. Rejected: keeping a hash of the old address to block reuse, which would keep personal data of a deleted user | this file |
+| Delete refused (409 `user_has_unfinished_experiments`) while the user has experiments that are not final; also refused for your own account (422) and the last active admin (409) | Runs of a deleted account would keep Ecopath pods with nobody to cancel them. Rejected: cancel them inside the delete, which would make a database request call the controller and hide that from the admin | this file |
 | Role of an IdP-managed user is read-only in our API | An edit would be overwritten at the next sign-in | this file |
 | SSO and local users are separate accounts, never linked by e-mail or username; SSO users are found by `(provider, sub)` only | No takeover through an e-mail claim; no local password left on an SSO account | [ADR 0016](../../decisions/0016-separate-sso-and-local-accounts.md) |
 | E-mail unique across all users; a first SSO sign-in with a missing, unverified or taken e-mail is refused (403) | Every user has a real address; no placeholders | [ADR 0016](../../decisions/0016-separate-sso-and-local-accounts.md) |
@@ -59,7 +64,7 @@ flowchart LR
         uc4(["Sign out"])
         uc5(["Change own password"])
         uc6(["Create local user"])
-        uc7(["Change role and names of a local user, deactivate any user"])
+        uc7(["Change role and names of a local user, deactivate or delete any user"])
         uc8(["Reset a local user's password"])
         uc9(["List and search users, see role source"])
         uc10(["Record login event"])
@@ -89,8 +94,9 @@ flowchart LR
 | Get a token for scripts | Any local user | `POST /auth/token` → bearer token, 15 min | As above |
 | Sign in with SSO | Any | Provider round trip; user found by `(provider, sub)` or created; role, e-mail and names synced; session cookies | First sign-in with no verified e-mail → 403 `email_not_verified`, e-mail used by another user → 403 `email_taken`; wrong state or missing flow cookie, bad nonce, signature, issuer, audience or expiry → 400 `sso_failed`; no matching role → 403 `no_access`; provider unreachable → 502 `sso_provider_error` |
 | Sync role | System | Read the mapping claim, apply the rules, update `users.role`, audit a change, revoke sessions on demotion from admin | Claim missing → treated as no roles |
-| Create local user | Admin | Email, username, first and last name, role, temporary password; must change it at first sign-in | Duplicate e-mail or username → 409; missing name → 422 |
+| Create local user | Admin | Email, username, first and last name, role, password; must change it at first sign-in unless the admin sets `must_change_password: false` | Duplicate e-mail or username → 409; missing name → 422 |
 | Deactivate user | Admin | `is_active = false`, sessions revoked | Own account → 422; last active admin → 409 |
+| Delete user | Admin | Personal data replaced or removed at once (see Decisions), sessions revoked, row and experiments kept; `user.deleted` audited | Own account → 422; last active admin → 409; unfinished experiments → 409 `user_has_unfinished_experiments`; unknown or already deleted → 404 |
 
 ---
 
@@ -172,7 +178,7 @@ Client-role and realm-role claims are covered by unit tests only since
 
 | Claim | Column | First sign-in | Later sign-ins |
 | --- | --- | --- | --- |
-| `email` with `email_verified: true` | `users.email` | Required: missing or unverified → 403 `email_not_verified`; used by any other user, local or SSO, deleted ones included → 403 `email_taken`. Nothing is created; `login_events` result `email_rejected` | Copied when changed. Unverified, or used by another user → old e-mail kept, sign-in goes on, log `auth.sso_email_not_synced` |
+| `email` with `email_verified: true` | `users.email` | Required: missing or unverified → 403 `email_not_verified`; used by any other user, local or SSO, deleted ones included (a deleted user holds a placeholder, so their old address is free) → 403 `email_taken`. Nothing is created; `login_events` result `email_rejected` | Copied when changed. Unverified, or used by another user → old e-mail kept, sign-in goes on, log `auth.sso_email_not_synced` |
 | `given_name`, `family_name` | `users.first_name`, `users.last_name` | Copied; may be null | Copied, also to null |
 | `name` | `users.display_name` | `name`, else "first last", else the username | Same rule |
 | `preferred_username` | `users.username` | Made unique by adding a number; else the e-mail's local part | Not changed: the username is ours |
@@ -259,7 +265,7 @@ sequenceDiagram
 | Cookies | `surimi_access` (path `/`), `surimi_refresh` (path `/api/v1/auth`), both HttpOnly; `surimi_csrf` readable; `SameSite=Lax`; `Secure` unless `COOKIE_SECURE=false` |
 | CSRF | Cookie requests that change data send `X-CSRF-Token` equal to `surimi_csrf`; bearer requests need none |
 | `must_change_password` | Only `me`, `password` and `logout` accept the user's token until the password is changed (403 `password_change_required`) |
-| Revocation reasons in `sessions.revoked_reason` | `logout`, `password_changed`, `password_reset`, `deactivated`, `demoted`, `access_removed`, `refresh_token_reuse`, `user_inactive` (found at refresh) |
+| Revocation reasons in `sessions.revoked_reason` | `logout`, `password_changed`, `password_reset`, `deactivated`, `demoted`, `access_removed`, `deleted`, `refresh_token_reuse`, `user_inactive` (found at refresh) |
 
 ---
 
@@ -297,10 +303,11 @@ built 2026-11-17).
 | GET | `/api/v1/auth/me` | any | — | `UserOut` (incl. `first_name`, `last_name`, `display_name`, `account`, `role`, `role_source`, `has_password`) | 401 |
 | POST | `/api/v1/auth/password` | local users | `{current_password, new_password}` | 204, other sessions end | 401, 409 SSO-only, 422 weak |
 | GET | `/api/v1/admin/users` | admin | `?q&role&role_source&active&page&size&sort` (`q` also searches first and last name; `sort` also `last_name`) | `{items, total, page, size}` | 403 |
-| POST | `/api/v1/admin/users` | admin | `{email, username, first_name, last_name, display_name?, role, temporary_password}` | 201 `UserOut` | 409, 422 |
+| POST | `/api/v1/admin/users` | admin | `{email, username, first_name, last_name, display_name?, role, temporary_password, must_change_password?}` (default `true`) | 201 `UserOut` | 409, 422 |
 | GET | `/api/v1/admin/users/{id}` | admin | — | `UserOut` | 404 |
 | PATCH | `/api/v1/admin/users/{id}` | admin | `{role?, is_active?, first_name?, last_name?, display_name?}` | `UserOut` | 404, 409 `role_managed_by_provider`, `profile_managed_by_provider` or `last_admin`, 422 own account |
-| POST | `/api/v1/admin/users/{id}/reset-password` | admin | `{temporary_password}` | 204, their sessions end | 404, 409 `no_local_password`, 422 |
+| POST | `/api/v1/admin/users/{id}/reset-password` | admin | `{temporary_password, must_change_password?}` (default `true`; `false` also clears a pending change) | 204, their sessions end | 404, 409 `no_local_password`, 422 |
+| DELETE | `/api/v1/admin/users/{id}` | admin | — | 204; personal data removed, sessions end, row kept | 404, 409 `last_admin` or `user_has_unfinished_experiments`, 422 own account |
 
 Every route except `healthz`, `readyz`, `providers`, `login`, `token` and
 the SSO routes needs a signed-in user; `/api/v1/scenarios` is now behind

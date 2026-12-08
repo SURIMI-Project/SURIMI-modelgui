@@ -107,7 +107,7 @@ its own mechanism:
 | Our tables (`login_events`, `sessions`, `audit_events`, soft-deleted experiments and their series) | `purge_retention`, run by the worker leader (ADR 0019) at its first cycle as leader and then every `RETENTION_PURGE_INTERVAL_HOURS` (24); one leader, so one run at a time | `RETENTION_*` env vars |
 | IP and user agent | Same task, one `UPDATE` per field: `ip = NULL` for rows older than `RETENTION_LOGIN_IP_DAYS`, `user_agent = NULL` for rows older than `RETENTION_LOGIN_USER_AGENT_DAYS` | `RETENTION_LOGIN_IP_DAYS`, `RETENTION_LOGIN_USER_AGENT_DAYS` |
 | Monthly roll-up | Same task, same transaction as the delete: `INSERT … ON CONFLICT DO UPDATE` into `login_stats_monthly`, then delete the rolled-up rows | — |
-| Deleted user | Immediately, in the delete request: personal fields replaced, IPs nulled, an audit event written | — |
+| Deleted user | Immediately, in the delete request: personal fields replaced, IPs nulled, an audit event written. Built 2026-12-08 (`DELETE /api/v1/admin/users/{id}`; the details are in [auth-and-users](../features/auth-and-users/README.md#decisions)) | — |
 | Application logs | Not ours to delete: the log platform's retention (for example Loki `retention_period: 720h`). Locally, Docker `json-file` rotation (`max-size: 10m`, `max-file: 5`) and on Kubernetes the kubelet's rotation, both size-based, not time-based | Log platform; compose `logging`; Helm values |
 | Metrics | Prometheus `--storage.tsdb.retention.time=15d` | Prometheus config |
 | Traces | Retention of the trace store (for example Tempo `block_retention: 168h`); the local Jaeger keeps them in memory until it restarts | Trace store config |

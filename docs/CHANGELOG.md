@@ -19,6 +19,46 @@ What changed and why. Link to the feature folder.
 
 ---
 
+## 2026-12-08
+
+### Feature — Delete users; manage users in the backend console
+
+Admins can delete a user (`DELETE /api/v1/admin/users/{id}`), as ADR 0013
+decided. The user's e-mail, username and names become placeholders. Their
+password, sign-in identities and saved HCR configurations are removed, and
+the IP addresses of their sign-ins are cleared. Their sessions end. Their
+experiments are kept. A user with experiments that have not finished cannot
+be deleted until those are cancelled. The deleted user's e-mail and username
+can be used again. See [auth-and-users](features/auth-and-users/CHANGELOG.md).
+
+In the backend console, each user has a **Manage** panel: change role and
+names, reset the password, activate or deactivate, delete. See
+[backend-console](features/backend-console/CHANGELOG.md).
+
+> **Deploying this:** nothing beyond the new image; no migration (the
+> `deleted_at` column exists since migration `0002`).
+
+### Feature — Create users and reset passwords in the backend console
+
+The console's **Users** tab (admins) has a form to create a local user and a
+**Reset password** row under each local user. Both have a "must change this
+password" box, checked by default. Validation errors now name the field. See
+[backend-console](features/backend-console/CHANGELOG.md).
+
+> **Deploying this:** nothing beyond the new image.
+
+### Feature — Admins choose whether a new password is temporary
+
+Creating a local user (`POST /api/v1/admin/users`) and resetting a password
+(`POST /api/v1/admin/users/{id}/reset-password`) take an optional
+`must_change_password`. `true` (default, as before): the user must change the
+password at the next sign-in. `false`: the password stays valid. The choice is
+in the audit log. See [auth-and-users](features/auth-and-users/CHANGELOG.md).
+
+> **Deploying this:** nothing beyond the new image; no migration, no setting.
+
+---
+
 ## 2026-11-27
 
 ### Feature — Aegean Sea functional groups; scenario catalog in the database

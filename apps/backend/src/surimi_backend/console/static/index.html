@@ -95,12 +95,67 @@
       </div>
 
       <div id="tab-users" class="tab-panel" role="tabpanel" aria-labelledby="tab-link-users" hidden>
+      <!-- Admins: create a local user (POST /api/v1/admin/users) -->
+      <section class="card">
+        <h2>New local user</h2>
+        <p class="muted small">
+          Through <code>POST /api/v1/admin/users</code>. SSO users are not created here:
+          their account is made at their first SSO sign-in.
+        </p>
+        <form id="user-create-form" novalidate>
+          <div class="filters">
+            <label>E-mail
+              <input name="email" type="email" required maxlength="320" autocomplete="off">
+            </label>
+            <label>Username <span class="muted small">(3 to 50 of A-Z a-z 0-9 . _ -)</span>
+              <input name="username" required maxlength="50" autocomplete="off">
+            </label>
+            <label>First name <input name="first_name" required maxlength="100" autocomplete="off"></label>
+            <label>Last name <input name="last_name" required maxlength="100" autocomplete="off"></label>
+            <label>Display name <span class="muted small">(optional)</span>
+              <input name="display_name" maxlength="200" autocomplete="off" placeholder="First and last name">
+            </label>
+            <label>Role
+              <select name="role">
+                <option value="member" selected>member</option>
+                <option value="admin">admin</option>
+              </select>
+            </label>
+            <label>Password <span class="muted small">(at least 12 characters)</span>
+              <input name="password" type="password" required minlength="12" autocomplete="new-password">
+            </label>
+          </div>
+          <label class="check">
+            <input name="show_password" type="checkbox">
+            <span>Show the password</span>
+          </label>
+          <label class="check">
+            <input name="must_change_password" type="checkbox" checked>
+            <span>The user must change this password at first sign-in</span>
+          </label>
+          <p id="user-create-error" class="error" role="alert" hidden></p>
+          <div class="actions">
+            <button type="submit">Create user</button>
+            <button id="user-create-clear" type="button" class="secondary">Clear</button>
+          </div>
+        </form>
+        <p id="user-create-done" class="notice" role="status" hidden></p>
+      </section>
+
       <section id="users-card" class="card">
         <h2>Users <span id="users-total" class="muted"></span></h2>
+        <p class="muted small">
+          <strong>Manage</strong> opens a panel under the user: role and names
+          (<code>PATCH /api/v1/admin/users/{id}</code>), a new password for local users
+          (<code>POST …/reset-password</code>), activate or deactivate, and delete
+          (<code>DELETE /api/v1/admin/users/{id}</code>). An SSO user's role and names come
+          from the provider and cannot be changed here.
+        </p>
+        <p id="users-notice" class="notice" role="status" hidden></p>
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Name</th><th>Username</th><th>E-mail</th><th>Role</th><th>Account</th><th>Active</th><th>Last sign-in</th></tr>
+              <tr><th>Name</th><th>Username</th><th>E-mail</th><th>Role</th><th>Account</th><th>Active</th><th title="Must change the password at the next sign-in">Must change</th><th>Last sign-in</th><th></th></tr>
             </thead>
             <tbody id="users"></tbody>
           </table>

@@ -15,7 +15,8 @@ http:
         "first_name": "Maria",
         "last_name": "Kostaki",
         "role": "member",
-        "temporary_password": "first-sign-in-2026"
+        "temporary_password": "first-sign-in-2026",
+        "must_change_password": true
       }
   auth: inherit
 
@@ -47,7 +48,8 @@ docs: |-
   | `first_name`, `last_name` | Required, 1 to 100 characters |
   | `display_name` | Optional; defaults to `first_name last_name` |
   | `role` | `member` (default) or `admin` |
-  | `temporary_password` | Follows the password policy; the user must change it at first sign-in |
+  | `temporary_password` | Follows the password policy |
+  | `must_change_password` | Optional, default `true`: the user must change the password at first sign-in. `false`: the password stays valid. Recorded in the audit log |
 
   ## Notes
 

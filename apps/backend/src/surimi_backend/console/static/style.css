@@ -159,3 +159,20 @@ tr.detail-row pre {
   margin: 0.4rem 0 0; padding: 0.75rem; overflow-x: auto; font-size: 0.8rem;
   background: var(--card); border: 1px solid var(--border); border-radius: 6px;
 }
+
+/* Users: the Manage panel under a user. */
+tr.detail-row h3 { margin-top: 0; }
+tr.detail-row h3:focus { outline: none; }
+.manage-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem; margin-bottom: 1rem;
+}
+.manage-box { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; }
+.manage-box h4 { margin-top: 0; }
+.manage-box label { margin-bottom: 0.75rem; }
+.manage-box .actions { flex-wrap: wrap; }
+input:disabled, select:disabled { opacity: 0.65; cursor: not-allowed; }
+button.danger { color: var(--error); background: transparent; border-color: var(--error); }
+/* The users table wraps its text so the Manage button and panel fit the card. */
+#users-card th, #users-card td { white-space: normal; overflow-wrap: break-word; }
+#users-card td.actions-cell { white-space: nowrap; width: 1%; }

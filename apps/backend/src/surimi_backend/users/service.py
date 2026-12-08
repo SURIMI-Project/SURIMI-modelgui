@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +41,13 @@ class NoLocalPasswordError(ConflictError):
 
 class ProfileManagedByProviderError(ConflictError):
     code = "profile_managed_by_provider"
+
+
+class UnfinishedExperimentsError(ConflictError):
+    code = "user_has_unfinished_experiments"
+
+
+DELETED_DISPLAY_NAME = "Deleted user"
 
 
 async def _get(db: AsyncSession, user_id: uuid.UUID) -> User:
@@ -92,7 +100,11 @@ async def create_user(
         action="user.created",
         target_type="user",
         target_id=str(user.id),
-        details={"role": role.value, "username": user.username},
+        details={
+            "role": role.value,
+            "username": user.username,
+            "must_change_password": must_change_password,
+        },
     )
     await db.commit()
     return user
@@ -185,14 +197,19 @@ def _update_names(
 
 
 async def reset_password(
-    db: AsyncSession, *, actor: User, user_id: uuid.UUID, password: str
+    db: AsyncSession,
+    *,
+    actor: User,
+    user_id: uuid.UUID,
+    password: str,
+    must_change_password: bool,
 ) -> None:
     user = await _get(db, user_id)
     if user.password_hash is None:
         raise NoLocalPasswordError("this user signs in through SSO only and has no password here")
     check_policy(password, username=user.username, email=user.email)
     user.password_hash = await hash_password(password)
-    user.must_change_password = True
+    user.must_change_password = must_change_password
     await sessions.revoke_all(db, user.id, "password_reset")
     audit.record(
         db,
@@ -200,6 +217,49 @@ async def reset_password(
         action="user.password_reset",
         target_type="user",
         target_id=str(user.id),
+        details={"must_change_password": must_change_password},
+    )
+    await db.commit()
+
+
+async def delete_user(db: AsyncSession, *, actor: User, user_id: uuid.UUID) -> None:
+    """Deletes a user as ADR 0013 decides: the row stays (experiments and
+    statistics keep their owner), the personal data goes at once."""
+    user = await _get(db, user_id)
+    if user.id == actor.id:
+        raise InvalidInputError("you cannot delete your own account")
+    if (
+        user.role is Role.ADMIN
+        and user.is_active
+        and await repository.count_active_admins(db, excluding=user.id) == 0
+    ):
+        raise LastAdminError("the last active admin cannot be deleted")
+    unfinished = await repository.unfinished_experiments(db, user.id)
+    if unfinished:
+        raise UnfinishedExperimentsError(
+            f"this user has {unfinished} experiment(s) that have not finished; cancel them first",
+            details={"unfinished_experiments": unfinished},
+        )
+    was = {"role": user.role.value, "account": "sso" if user.is_sso else "local"}
+    marker = user.id.hex
+    user.email = f"deleted-{marker}@deleted.invalid"
+    user.username = f"deleted-{marker}"
+    user.first_name = None
+    user.last_name = None
+    user.display_name = DELETED_DISPLAY_NAME
+    user.password_hash = None
+    user.must_change_password = False
+    user.is_active = False
+    user.deleted_at = datetime.now(UTC)
+    await sessions.revoke_all(db, user.id, "deleted")
+    await repository.remove_personal_data(db, user.id)
+    audit.record(
+        db,
+        actor_id=actor.id,
+        action="user.deleted",
+        target_type="user",
+        target_id=str(user.id),
+        details=was,
     )
     await db.commit()
 

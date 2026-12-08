@@ -6,6 +6,100 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-08 — Manage users: edit, deactivate, delete
+
+Asked by the user on 2026-12-08, after the create and reset screens below.
+Each user row has one **Manage** button (it becomes **Close**) in place of
+**Reset password**. It opens a panel under the row with three boxes:
+
+- **Details:** role, first, last and display name; **Save details** sends
+  only what changed (`PATCH /api/v1/admin/users/{id}`). "Nothing changed" and
+  empty names are caught in the page.
+- **Password:** the reset form from the entry below, for local users.
+- **Access:** **Deactivate** (asks first) or **Activate**
+  (`PATCH {is_active}`), and **Delete user** (asks first, says it cannot be
+  undone and what is removed; `DELETE /api/v1/admin/users/{id}`, built the
+  same day in [auth-and-users](../auth-and-users/CHANGELOG.md)). The API's
+  refusals (unfinished experiments, last admin) show in the box.
+
+On the admin's own row only names can change. An SSO user's role and names
+are disabled and there is no Password form. The panel stays open after a
+save, deactivation or reset (the list reloads under it) and closes after a
+delete. The users table now wraps its text so the table and panel fit the
+card at 1280 px: with every cell on one line, the button column was cut off.
+Reasons: [README.md](README.md#decisions).
+
+`apps/backend/src/surimi_backend/console/static/`:
+
+- `app.js` — `manageButton`, `openManage`, `closeManage`, `managePanel`, `detailsBox`, `passwordBox` (was `resetForm`), `accessBox`, `userBox`, `userField`, `errorLine`, `showLine`, `userChanged`; `resetButton` removed.
+- `index.html` — the Users card's explanation.
+- `style.css` — the panel grid and boxes, disabled fields, `button.danger`, wrapping in the users table.
+
+**Verified:** `tests/test_console.py` passes; `node --check app.js`. In Edge
+(Playwright, headless, 1280 × 900) against the real app with a throwaway
+PostgreSQL, the fake controller, a second admin and an SSO user, 20 checks
+passed: create two users from the form; own row with role locked and no
+password, deactivate or delete; Close closes the panel; SSO row with role,
+names and Save disabled and no password form; "Nothing changed" and an empty
+name caught; role and first name saved and the display name followed; the
+panel stays open after a save; Deactivate asks, then Activate; a reset from
+the panel; a dismissed delete keeps the user; delete refused while an
+experiment runs, with "cancel them first" in the box; delete then succeeds,
+the user leaves the list and the panel closes; the confirm says it cannot be
+undone; the row is anonymised in the database; the deleted user cannot sign
+in; the edited user signs in as admin; no script errors. **Not verified:**
+in the compose stack behind nginx.
+
+---
+
+## 2026-12-08 — Create a local user and reset a password from the Users tab
+
+Asked by the user on 2026-12-08. The **Users** tab (admins) now has:
+
+- a **New local user** form above the list: e-mail, username, first and last
+  name, display name (optional), role, password with a "Show the password"
+  box, and "The user must change this password at first sign-in", checked by
+  default. It calls `POST /api/v1/admin/users`; on success a notice says who
+  was created and whether the password must be changed, and the list reloads.
+- a **Reset password** button on every local user's row except the admin's
+  own. It opens a row under the user with the password, "Show the password"
+  and "The user must change this password at the next sign-in" (checked by
+  default), and calls `POST /api/v1/admin/users/{id}/reset-password`. The
+  notice says the user's sessions have ended.
+- a **Must change** column in the list.
+
+Both boxes use the `must_change_password` field added to the API the same day
+([auth-and-users](../auth-and-users/CHANGELOG.md)). Why the defaults are
+checked, why the own row has no button and why a row under the user: the
+decision in [README.md](README.md#decisions).
+
+`errorText` also reads FastAPI's own 422 body (`{"detail": [{loc, msg}]}`),
+which every form of the console showed as "The API answered 422." It now
+names the field, for example `username: String should match pattern …`.
+
+`apps/backend/src/surimi_backend/console/static/`:
+
+- `index.html` — the form, the notice, the Must change and actions columns.
+- `app.js` — `loadUsers` with the actions cell, `resetButton`, `resetForm`, `checkLabel`, `showUsersNotice`, the create form's handlers; `errorText`.
+- `style.css` — `form.reset-form` width.
+
+**Verified:** `tests/test_console.py` passes (8, including every `$("id")` of
+the script being on the page); `node --check app.js`. In Edge (Playwright,
+headless) against the real app with a throwaway PostgreSQL and the fake
+controller, 14 checks passed: no reset button on the admin's own row; a bad
+username shows the field and the rule; Show the password works; creating a
+user with the box unchecked shows the notice, clears the form and lists
+"Must change: no"; a password containing the e-mail name is refused with the
+API's message; creating an admin with the box checked lists "yes"; a
+duplicate e-mail is refused; a reset with a short password is refused in the
+page; a reset with the box unchecked clears a pending change; Cancel closes
+the row; the created member signs in straight to the home screen and has no
+Users tab; the reset user signs in with the new password; no script errors.
+**Not verified:** in the compose stack behind nginx, and with SSO users in the
+list (their row has no button: read from source).
+
+---
+
 ## 2026-11-30 — Experiment details in My experiments
 
 Asked by the user on 2026-11-30: see an experiment's details from the list,

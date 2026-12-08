@@ -6,10 +6,19 @@ import re
 import uuid
 from typing import Literal
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, Text, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import JSONB, array
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from surimi_backend.audit.models import AuditEvent
+from surimi_backend.auth.models import LoginEvent
+from surimi_backend.experiments.models import FINAL_STATES, Experiment
+from surimi_backend.hcr.models import HcrConfiguration
 from surimi_backend.users.models import Identity, Role, RoleSource, User
+
+# Keys of audit details about a user that hold their personal data
+# (user.created, user.updated); removed when the user is deleted (ADR 0013).
+PERSONAL_AUDIT_KEYS = ("username", "email", "first_name", "last_name", "display_name")
 
 UserSort = Literal[
     "created_at",
@@ -39,7 +48,8 @@ async def get_by_login(db: AsyncSession, login: str) -> User | None:
 
 
 async def email_taken(db: AsyncSession, email: str, *, excluding: uuid.UUID | None = None) -> bool:
-    """Case-insensitive; deleted users count, so an address is never reused."""
+    """Case-insensitive; deleted users count, but deleting replaces their
+    address with a placeholder (ADR 0013), so the original is free again."""
     statement = select(func.count()).where(func.lower(User.email) == email.strip().lower())
     if excluding is not None:
         statement = statement.where(User.id != excluding)
@@ -47,7 +57,8 @@ async def email_taken(db: AsyncSession, email: str, *, excluding: uuid.UUID | No
 
 
 async def username_taken(db: AsyncSession, username: str) -> bool:
-    """Case-insensitive; deleted users count, so a name is never reused."""
+    """Case-insensitive; deleted users count, but deleting replaces their
+    username with a placeholder (ADR 0013), so the original is free again."""
     count = await db.scalar(
         select(func.count()).where(func.lower(User.username) == username.strip().lower())
     )
@@ -124,3 +135,45 @@ async def list_users(
 async def find_identity(db: AsyncSession, provider: str, subject: str) -> Identity | None:
     statement = select(Identity).where(Identity.provider == provider, Identity.subject == subject)
     return (await db.execute(statement)).scalar_one_or_none()
+
+
+async def unfinished_experiments(db: AsyncSession, user_id: uuid.UUID) -> int:
+    """The user's experiments that are queued or on the controller."""
+    count = await db.scalar(
+        select(func.count()).where(
+            Experiment.owner_id == user_id,
+            Experiment.status.not_in(FINAL_STATES),
+            Experiment.deleted_at.is_(None),
+        )
+    )
+    return int(count or 0)
+
+
+async def remove_personal_data(db: AsyncSession, user_id: uuid.UUID) -> None:
+    """For a deleted user (ADR 0013): sign-in identities and saved HCR
+    configurations go, IPs and browsers of their sign-ins are nulled, and the
+    personal keys leave the details of audit events about them. Rows that
+    count (sign-ins, experiments, audit) keep the user id."""
+    await db.execute(delete(Identity).where(Identity.user_id == user_id))
+    await db.execute(delete(HcrConfiguration).where(HcrConfiguration.owner_id == user_id))
+    await db.execute(
+        update(LoginEvent)
+        .where(
+            LoginEvent.user_id == user_id,
+            (LoginEvent.ip.is_not(None)) | (LoginEvent.user_agent.is_not(None)),
+        )
+        .values(ip=None, user_agent=None)
+    )
+    await db.execute(
+        update(AuditEvent)
+        .where(
+            AuditEvent.target_type == "user",
+            AuditEvent.target_id == str(user_id),
+            AuditEvent.details.is_not(None),
+        )
+        .values(
+            details=AuditEvent.details.op("-", return_type=JSONB)(
+                array(PERSONAL_AUDIT_KEYS, type_=Text)
+            )
+        )
+    )

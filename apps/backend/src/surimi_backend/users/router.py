@@ -20,7 +20,10 @@ ERRORS: dict[int | str, dict[str, Any]] = {
     401: {"description": "Not signed in"},
     403: {"description": "Not an admin"},
     404: {"description": "No such user"},
-    409: {"description": "Conflict: duplicate, last admin, role managed by SSO, SSO-only user"},
+    409: {
+        "description": "Conflict: duplicate, last admin, role managed by SSO, SSO-only user, "
+        "unfinished experiments"
+    },
     422: {"description": "Invalid input or weak password"},
 }
 
@@ -61,7 +64,7 @@ async def create_user(body: UserIn, admin: AdminUser, db: Db) -> UserOut:
         names=service.Names(body.first_name, body.last_name, body.display_name),
         role=body.role,
         password=body.temporary_password.get_secret_value(),
-        must_change_password=True,
+        must_change_password=body.must_change_password,
     )
     return UserOut.of(user)
 
@@ -97,12 +100,32 @@ async def update_user(user_id: uuid.UUID, body: UserUpdateIn, admin: AdminUser, 
 @router.post(
     "/{user_id}/reset-password",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Set a temporary password; the user must change it and their sessions end",
+    summary="Set a new password (temporary by default); the user's sessions end",
     responses=ERRORS,
 )
 async def reset_password(
     user_id: uuid.UUID, body: PasswordResetIn, admin: AdminUser, db: Db
 ) -> None:
     await service.reset_password(
-        db, actor=admin.user, user_id=user_id, password=body.temporary_password.get_secret_value()
+        db,
+        actor=admin.user,
+        user_id=user_id,
+        password=body.temporary_password.get_secret_value(),
+        must_change_password=body.must_change_password,
     )
+
+
+@router.delete(
+    "/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a user: personal data removed at once, the row and its experiments kept",
+    description="Anonymises the user (ADR 0013): e-mail, username and names become "
+    "placeholders, the password, sign-in identities and saved HCR configurations are "
+    "removed, IPs of their sign-ins are nulled, and their sessions end. Experiments, "
+    "sign-in counts and audit events keep the user id. Refused for your own account (422), "
+    "the last active admin (409 `last_admin`) and a user with unfinished experiments "
+    "(409 `user_has_unfinished_experiments`: cancel them first). Cannot be undone.",
+    responses=ERRORS,
+)
+async def delete_user(user_id: uuid.UUID, admin: AdminUser, db: Db) -> None:
+    await service.delete_user(db, actor=admin.user, user_id=user_id)

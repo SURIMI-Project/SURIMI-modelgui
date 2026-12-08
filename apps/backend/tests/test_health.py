@@ -57,6 +57,7 @@ def test_openapi_document_is_served(client: TestClient) -> None:
         "/api/v1/admin/users/{user_id}/reset-password",
     ):
         assert path in spec["paths"], path
+    assert "delete" in spec["paths"]["/api/v1/admin/users/{user_id}"]
 
 
 def test_health_and_docs_need_no_sign_in(anonymous_client: TestClient) -> None:

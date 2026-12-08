@@ -61,8 +61,14 @@ class UserIn(BaseModel):
     )
     role: Role = Role.MEMBER
     temporary_password: SecretStr = Field(
-        description="At least 12 characters; the user must change it at first sign-in",
+        description="At least 12 characters. Temporary only when `must_change_password` is true",
         examples=["first-sign-in-2026"],
+    )
+    must_change_password: bool = Field(
+        default=True,
+        description="True (default): the user must change the password at first sign-in. "
+        "False: the password set here stays valid; the choice is recorded in the audit log",
+        examples=[True],
     )
 
 
@@ -77,7 +83,16 @@ class UserUpdateIn(BaseModel):
 
 
 class PasswordResetIn(BaseModel):
-    temporary_password: SecretStr = Field(examples=["reset-by-admin-2026"])
+    temporary_password: SecretStr = Field(
+        description="At least 12 characters. Temporary only when `must_change_password` is true",
+        examples=["reset-by-admin-2026"],
+    )
+    must_change_password: bool = Field(
+        default=True,
+        description="True (default): the user must change the password at the next sign-in. "
+        "False: the password set here stays valid; the choice is recorded in the audit log",
+        examples=[True],
+    )
 
 
 class UserPage(BaseModel):

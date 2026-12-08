@@ -1,0 +1,36 @@
+info:
+  name: delete user
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{apiUrl}}/api/v1/admin/users/{{userId}}"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+
+docs: |-
+  # delete user
+
+  Deletes the user in `userId` (ADR 0013). Admin only. Cannot be undone.
+  `204`.
+
+  Side effects, all at once: e-mail, username, first, last and display name
+  become placeholders (`deleted-<id>@deleted.invalid`, `deleted-<id>`,
+  "Deleted user"); the password, sign-in identities and saved HCR
+  configurations are removed; IPs and browsers of the user's sign-ins are
+  nulled; names leave the details of audit events about the user; all
+  sessions end. The row stays, so experiments, sign-in counts and audit
+  events keep their owner. The e-mail and username can be used again.
+
+  ## Notes
+
+  Your own account: `422` `invalid_input`. The last active admin: `409`
+  `last_admin`. Experiments that have not finished: `409`
+  `user_has_unfinished_experiments`, with `details.unfinished_experiments`;
+  cancel them first. Unknown or already deleted: `404`.
