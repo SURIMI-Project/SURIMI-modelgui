@@ -22,15 +22,24 @@ export const speciesLabel = (species: { species_code: string; life_stage?: strin
   `${species.species_name ?? species.species_code} (${species.species_code})${species.life_stage ? ` · ${species.life_stage}` : ""}`;
 export const displayDate = (value: string | null) => value ? new Date(value).toLocaleString("en", { timeZone: "UTC" }) + " UTC" : "Unavailable";
 
+// Runs start at the contract's start (2013 in every case: the first year the
+// modellers have data for) and end on the same day of one of these years.
+export const RUN_END_YEARS = [2025, 2030, 2040, 2050] as const;
+
+export function getStartYear(options: Pick<ExperimentOptions, "start_date_time">) {
+  const start = options.start_date_time ? new Date(options.start_date_time) : null;
+  return start && Number.isFinite(start.getTime()) ? start.getUTCFullYear() : null;
+}
+
 export function getRunDurations(options: Pick<ExperimentOptions, "start_date_time" | "maximum_end_date_time">) {
   const start = options.start_date_time ? new Date(options.start_date_time) : null;
   const maximum = options.maximum_end_date_time ? new Date(options.maximum_end_date_time) : null;
   if (!start || !maximum || !Number.isFinite(start.getTime()) || !Number.isFinite(maximum.getTime())) return [];
-  const candidate = (years: number) => {
+  const candidate = (year: number) => {
     const end = new Date(start);
-    end.setUTCFullYear(start.getUTCFullYear() + years);
+    end.setUTCFullYear(year);
     if (end.getUTCMonth() !== start.getUTCMonth()) end.setUTCDate(0);
-    return { years, end: end.toISOString(), allowed: end > start && end <= maximum };
+    return { year, years: year - start.getUTCFullYear(), end: end.toISOString(), allowed: end > start && end <= maximum };
   };
-  return [5, 10, 25, 50].map(candidate);
+  return RUN_END_YEARS.map(candidate);
 }

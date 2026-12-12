@@ -1,4 +1,4 @@
-import { speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
+import { hcrRulePayloadSchema, speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import type { HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import type { ExperimentOptions, InitialHcrData } from "../../../../network/services/scenarios/scenarioSchemas";
 
@@ -48,4 +48,13 @@ export function sameHcrValues(rule: HcrRulePayload, initial: HcrRulePayload | un
     return Number.isFinite(value) && Number.isFinite(baseline) && (Object.is(value, baseline)
       || Math.abs(value - baseline) <= Number.EPSILON * 8 * Math.max(1, Math.abs(value), Math.abs(baseline)));
   }));
+}
+
+// "Continue with default HCR for all species": every HCR-eligible entry with
+// the controller's default rule, sent explicitly. Null when any eligible entry
+// lacks a valid default, so the caller can offer no rules instead.
+export function getDefaultRules(options: ExperimentOptions): HcrRulePayload[] | null {
+  const rules = options.species.filter(species => species.hcr_eligible)
+    .map(species => getInitialRule(options, speciesEntryKey(species.species_code, species.life_stage)));
+  return rules.length > 0 && rules.every(rule => rule && hcrRulePayloadSchema.safeParse(rule).success) ? rules as HcrRulePayload[] : null;
 }

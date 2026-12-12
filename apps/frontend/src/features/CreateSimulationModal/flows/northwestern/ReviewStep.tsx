@@ -7,6 +7,7 @@ import type { ExperimentOptions } from "../../../../network/services/scenarios/s
 import type { HcrConfiguration, HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import { getRunDurations, type SimulationFormValues, type HcrMode } from "./form";
 import { getInitialRule, sameHcrValues } from "./initialRules";
+import { formatHcrValue } from "../../components/HarvestControlInputs/format";
 import { speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import styles from "./NorthwesternSimulationFlow.module.css";
 
@@ -16,7 +17,7 @@ const ruleFields = [
   { key: "f_max", label: "Fishing mortality", scale: 1, unit: "per year" },
 ] as const;
 const formatValue = (value: number | undefined, scale: number) => value !== undefined && Number.isFinite(value)
-  ? (value / scale).toLocaleString("en", { maximumSignificantDigits: 8 }) : "Unavailable";
+  ? formatHcrValue(value / scale) : "Unavailable";
 
 function RuleReview({ rule, options }: { rule: HcrRulePayload; options: ExperimentOptions }) {
   const key = speciesEntryKey(rule.species_code, rule.life_stage ?? "");
@@ -56,7 +57,7 @@ export default function ReviewStep({ caseLabel, options, mode, configuration }: 
       <section className={styles.reviewSummary} aria-label="Your selections">
         <dl className={`${styles.review} ${styles.reviewSettings}`}>
           <div><dt><FiMapPin aria-hidden="true" /> Case study</dt><dd>{caseLabel}</dd></div>
-          <div><dt><FiClock aria-hidden="true" /> Run duration</dt><dd>{duration ? `${duration.years} years` : "Unavailable"}</dd></div>
+          <div><dt><FiClock aria-hidden="true" /> Run period</dt><dd>{duration ? `${duration.year - duration.years}–${duration.year} (${duration.years} years)` : "Unavailable"}</dd></div>
           <div><dt><FiCloud aria-hidden="true" /> Climate scenario</dt><dd>{values.climate_scenario ? getClimateScenarioContent(values.climate_scenario).title : options.climate_scenarios.length === 0 ? "No options available" : "Not selected"}</dd></div>
         </dl>
       </section>

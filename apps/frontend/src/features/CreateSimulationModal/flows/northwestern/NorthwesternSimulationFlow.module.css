@@ -3,6 +3,13 @@
   .fields { display: grid; gap: var(--spacing-lg); padding-block: var(--spacing-md); }
   .runSettings { display: grid; gap: var(--spacing-lg); padding-block: var(--spacing-sm); }
   .durationGroup { gap: var(--spacing-md); }
+  .startYear { display: flex; align-items: flex-start; gap: var(--spacing-md); padding: var(--spacing-md) var(--spacing-mdl); border: var(--border-default); border-radius: var(--radius-md); background: var(--color-surface-muted); }
+  .startYear > svg { flex-shrink: 0; width: var(--icon-size-md); height: var(--icon-size-md); margin-top: 0.2em; color: var(--color-text-muted); }
+  .startYear > div { display: grid; gap: var(--spacing-xs); }
+  .startYear p { margin: 0; }
+  .startYear .note { font-size: var(--font-size-sm); }
+  .startYearLabel { display: flex; align-items: baseline; gap: var(--spacing-sm); color: var(--color-text); font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+  .startYearLabel strong { font-size: var(--font-size-xl); font-variant-numeric: tabular-nums; }
   .durationGroup > label { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); line-height: var(--line-height-tight); }
   .durationGroup > p { font-size: var(--font-size-lg); }
   .settingsQuestion { margin: 0; color: var(--color-text); font-size: var(--font-size-xl); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); }
@@ -53,27 +60,38 @@
   .removeSpecies { position: relative; isolation: isolate; flex-shrink: 0; margin-inline-end: var(--spacing-sm); border: 0; background: transparent; box-shadow: none; color: var(--color-text-muted); }
   .removeSpecies::before { content: ""; position: absolute; inset: 0; margin: auto; inline-size: calc(var(--icon-size-md) + 2 * var(--spacing-xs)); block-size: calc(var(--icon-size-md) + 2 * var(--spacing-xs)); border-radius: var(--radius-sm); background: transparent; pointer-events: none; z-index: -1; }
   .editorColumn { display: flex; flex-direction: column; gap: var(--spacing-md); min-width: 0; min-height: 0; overflow: hidden; }
-  .hcrOverview { flex-shrink: 0; max-height: 30%; overflow: auto; scrollbar-width: thin; display: grid; grid-template-columns: minmax(0, 1fr) minmax(11rem, 13rem); align-items: start; gap: var(--spacing-smd); min-width: 0; }
+  .hcrOverview { flex-shrink: 0; max-height: 30%; overflow: auto; scrollbar-width: thin; display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem); align-items: start; gap: var(--spacing-smd); min-width: 0; }
   .hcrOverview > p { margin: 0; text-wrap: pretty; color: var(--color-text-muted); font-size: var(--font-size-sm); line-height: var(--line-height-body); }
   .tacAside { padding-inline-start: var(--spacing-smd); border-inline-start: var(--border-width) solid var(--color-hcr-border); }
-  .tacFormula { display: flex; flex-direction: column; justify-content: center; padding: var(--spacing-sm) var(--spacing-md); border: var(--border-width) solid var(--color-hcr-border); border-radius: var(--radius-md); background: var(--color-glass-surface); color: var(--color-text); }
-  .tacFormula strong { color: var(--color-primary-ink); font-size: var(--font-size-md); line-height: var(--line-height-body); font-weight: var(--font-weight-semibold); }
+  .tacCard { display: grid; gap: var(--spacing-xs); padding: var(--spacing-sm) var(--spacing-md); border: var(--border-width) solid var(--color-hcr-border); border-radius: var(--radius-md); background: var(--color-glass-surface); color: var(--color-text); }
+  .tacCard p { margin: 0; }
+  .tacTerm { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--spacing-xs) var(--spacing-sm); }
+  .tacTerm abbr { text-decoration: none; color: var(--color-primary-ink); font-size: var(--font-size-md); font-weight: var(--font-weight-bold); letter-spacing: 0.04em; }
+  .tacTerm span { color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+  .tacDefinition { color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: var(--line-height-body); text-wrap: pretty; }
+  .tacFormula { padding-top: var(--spacing-xs); border-top: var(--border-width) solid var(--color-hcr-border); }
+  .tacFormula strong { color: var(--color-primary-ink); font-size: var(--font-size-sm); line-height: var(--line-height-body); font-weight: var(--font-weight-semibold); }
   .workspace { flex: 1; display: flex; flex-direction: column; gap: var(--spacing-sm); min-width: 0; min-height: 0; padding: var(--spacing-md); overflow: hidden; border: var(--border-default); border-radius: var(--radius-lg); background: var(--color-hcr-editor); }
-  .editorHeading { --hcr-status-width: 10rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) var(--hcr-status-width); align-items: center; gap: var(--spacing-md); flex-shrink: 0; min-width: 0; min-height: var(--control-height-sm); }
+  .editorHeading { --hcr-status-width: 10rem; display: grid; grid-template-columns: minmax(0, 1fr) var(--hcr-status-width); align-items: center; gap: var(--spacing-md); flex-shrink: 0; min-width: 0; min-height: var(--control-height-sm); }
   .editorIdentity { display: flex; align-items: center; gap: var(--spacing-sm); min-width: 0; }
   .editorSpecies { display: grid; gap: var(--spacing-xs); min-width: 0; }
   .editorHeading h3 { margin: 0; overflow-wrap: anywhere; color: var(--color-text); font-size: var(--font-size-sm); line-height: var(--line-height-body); font-weight: var(--font-weight-semibold); outline: none; }
   .editorActions { display: flex; width: var(--hcr-status-width); height: var(--control-height-sm); align-items: stretch; gap: var(--spacing-xs); flex-shrink: 0; margin-inline-start: auto; }
-  .referenceValues { display: grid; grid-template-columns: max-content minmax(0, max-content); justify-content: start; gap: var(--spacing-xs) var(--spacing-smd); margin: 0; min-width: 0; text-align: start; }
-  .referenceValues > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
-  .referenceValues dt { color: var(--color-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
-  .referenceValues dd { white-space: nowrap; margin: 0; color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
   .graphPanel { display: flex; flex-direction: column; gap: var(--spacing-sm); position: relative; flex: 1 1 0; min-width: 0; min-height: 0; padding: var(--spacing-xs); border-radius: var(--radius-md); background: var(--color-hcr-plot); }
   .graphPanel > div { height: auto; min-height: 0; flex: 1; }
   .ruleInputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spacing-sm); min-width: 0; max-height: 9rem; overflow: auto; padding-top: var(--spacing-sm); border-top: var(--border-default); flex-shrink: 0; scrollbar-width: thin; }
   .statePanel h3, .statePanel p { margin: 0; }
   .statePanel > svg { width: 2.5rem; height: 2.5rem; }
   .statePanel { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-md); padding: var(--spacing-lg); border: var(--border-default); border-radius: var(--radius-md); color: var(--color-text-muted); text-align: center; }
+  /* The empty editor also lists the default rules: keep its top reachable when it overflows. */
+  .statePanel[data-defaults] { justify-content: safe center; overflow: auto; scrollbar-width: thin; }
+  .statePanel[data-defaults] > p { max-width: 60ch; text-wrap: pretty; }
+  .defaultRules { flex-shrink: 0; width: 100%; max-width: 52rem; margin-top: var(--spacing-sm); overflow-x: auto; border: var(--border-default); border-radius: var(--radius-md); color: var(--color-text); text-align: start; scrollbar-width: thin; }
+  .defaultRules:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+  .defaultRules .reviewTable { min-width: 36rem; }
+  .defaultRules .reviewTable thead th { position: static; }
+  .defaultRulesCaption { padding: var(--spacing-sm) var(--spacing-md); border-bottom: var(--border-default); background: var(--color-surface-muted); color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); text-align: start; }
+  .defaultRules .reviewRule .defaultRulesValue { color: var(--color-text); }
   .finalStep { display: flex; flex: 1; flex-direction: column; min-height: 0; width: 100%; max-width: 64rem; margin-inline: auto; }
   .reviewPanel { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; gap: var(--spacing-lg); }
   .reviewSummary { flex-shrink: 0; padding-inline: var(--spacing-md); }
@@ -148,16 +166,14 @@
   @media (max-width: 64rem) {
     .editorHeading { grid-template-columns: minmax(0, 1fr) auto; }
     .editorActions { grid-column: 2; grid-row: 1; }
-    .referenceValues { grid-column: 1 / -1; }
     .hcrContent { --hcr-sidebar-width: 18rem; }
     .hcrOverview { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-sm); }
     .tacAside { border-inline-start: 0; padding-inline-start: 0; }
   }
   @media (max-width: 48rem) {
-    .hcrOverview { grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem); gap: var(--spacing-md); }
+    .hcrOverview { grid-template-columns: minmax(0, 1fr) minmax(11rem, 14rem); gap: var(--spacing-md); }
     .tacAside { border-inline-start: var(--border-default); padding-inline-start: var(--spacing-md); }
-    .tacFormula { padding: var(--spacing-sm); }
-    .tacFormula strong { font-size: var(--font-size-md); }
+    .tacCard { padding: var(--spacing-sm); }
     .harvestLayout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(7rem, 25%) minmax(0, 1fr); gap: var(--spacing-md); }
     .speciesPanel { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--spacing-sm) var(--spacing-md); padding: var(--spacing-md); }
     .speciesPanel > .introduction { grid-column: 1 / -1; margin-bottom: 0; }

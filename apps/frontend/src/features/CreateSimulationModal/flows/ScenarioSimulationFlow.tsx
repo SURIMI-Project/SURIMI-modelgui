@@ -15,6 +15,7 @@ import RunSettingsStep from "./northwestern/RunSettingsStep";
 import { speciesEntryKey } from "../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import HcrRulesStep from "./northwestern/HcrRulesStep";
 import ReviewStep from "./northwestern/ReviewStep";
+import { getDefaultRules } from "./northwestern/initialRules";
 import { simulationFormSchema, type HcrMode, type SimulationFormValues, type SimulationSubmission } from "./northwestern/form";
 import styles from "../CreateSimulationModal.module.css";
 import local from "./northwestern/NorthwesternSimulationFlow.module.css";
@@ -27,7 +28,7 @@ type Props = {
   onComplete: (experiment: Experiment) => void;
 };
 type Screen = "hcr" | "settings" | "climate" | "review";
-const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "How long would you like to run your simulation for?", climate: climateHeading, review: "Review your simulation" };
+const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "Until which year would you like to run your simulation?", climate: climateHeading, review: "Review your simulation" };
 export default function ScenarioSimulationFlow({ caseLabel, options: latestOptions, onCreate, onClose, onComplete }: Props) {
   // Keep the opened form stable when the query refetches; submission validates
   // against the service's current options again without resetting the draft.
@@ -35,6 +36,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   // The API sends exactly the supplied rules; an empty list means no HCRs.
   // Only explicitly selected species belong in the submitted rules.
   const hasHcr = options.species.some(species => species.hcr_eligible);
+  const defaultsAvailable = getDefaultRules(options) !== null;
   const firstStep: Screen = "hcr";
   const [screen, setScreen] = useState<Screen>(firstStep);
   const controls = useAnimationControls();
@@ -66,12 +68,12 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const blockedReason = transitioning ? "Moving between steps…" : submitting ? "Your simulation is being submitted."
     : !datesAvailable ? "Simulation date limits are unavailable. Try reopening the setup."
     : !savedReady ? "Choose a supported saved configuration and wait for it to finish loading."
-    : screen === "hcr" && selectedRuleCount === 0 ? "Select at least one species to continue with harvest control rules, or choose ‘Continue Without Harvest Control Rules’ to skip them."
+    : screen === "hcr" && selectedRuleCount === 0 ? `Select at least one species to continue with harvest control rules, or choose ${defaultsAvailable ? "‘Continue with default HCR for all species’" : "‘Continue Without Harvest Control Rules’"}.`
     : screen === "hcr" && hasIssue(["harvest_control_rules", "hcr_configuration_id"]) ? "Complete each rule: positive biomass limit and biomass base, within 3,300,000,000 tonnes, and fishing mortality greater than 0 and up to 100 per year."
-    : screen === "settings" && hasIssue(["end_date_time"]) ? "Select a run duration to continue."
+    : screen === "settings" && hasIssue(["end_date_time"]) ? "Select an end year to continue."
     : screen === "climate" && hasIssue(["climate_scenario"]) ? "Select a climate scenario to continue."
     : screen === "review" && hasIssue(["name"]) ? "Enter a simulation name using 1–24 characters. Spaces alone are not a name."
-    : screen === "review" && !parsedDraft.success ? "Complete your simulation settings. Use Previous to check the rules, duration and climate scenario."
+    : screen === "review" && !parsedDraft.success ? "Complete your simulation settings. Use Previous to check the rules, end year and climate scenario."
     : null;
   const actionLabel = screen === "review" ? "CREATE SIMULATION" : "NEXT";
   const actionDisabled = submitting || (!transitioning && Boolean(blockedReason));
@@ -166,6 +168,11 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
           <div hidden={screen !== "settings"}><RunSettingsStep options={options} /></div>
           <div className={local.hcrStep} hidden={screen !== "hcr"}><HcrRulesStep headingRef={heading} options={options} mode={mode} onModeChange={changeMode}
             onContinueWithoutRules={() => { changeMode("none"); void goToScreen("settings"); }}
+            onContinueWithDefaults={rules => {
+              changeMode("custom");
+              form.setValue("harvest_control_rules", rules, { shouldDirty: true, shouldValidate: true });
+              void goToScreen("settings");
+            }}
             configuration={configuration.data} configurationLoading={mode === "saved" && Boolean(configurationId) && configuration.isFetching}
             configurationError={configuration.isError} retryConfiguration={() => { void configuration.refetch(); }} /></div>
           {screen === "climate" ? <ClimateScenarioStep options={options} /> : null}
