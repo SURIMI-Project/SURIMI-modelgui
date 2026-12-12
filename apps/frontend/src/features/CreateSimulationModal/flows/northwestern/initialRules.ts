@@ -1,5 +1,5 @@
 import { hcrRulePayloadSchema, speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
-import type { HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
+import type { HcrConfiguration, HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import type { ExperimentOptions, InitialHcrData } from "../../../../network/services/scenarios/scenarioSchemas";
 
 export function withInitialHcrData(options: ExperimentOptions, data: InitialHcrData): ExperimentOptions {
@@ -57,4 +57,25 @@ export function getDefaultRules(options: ExperimentOptions): HcrRulePayload[] | 
   const rules = options.species.filter(species => species.hcr_eligible)
     .map(species => getInitialRule(options, speciesEntryKey(species.species_code, species.life_stage)));
   return rules.length > 0 && rules.every(rule => rule && hcrRulePayloadSchema.safeParse(rule).success) ? rules as HcrRulePayload[] : null;
+}
+
+// Rules a user changed are saved automatically, one configuration per user and
+// scenario under this name, and loaded the next time setup opens. It is kept
+// out of the named saved-configuration list so it appears in one place only.
+export const SAVED_RULES_NAME = "My saved rules";
+export const isSavedRulesConfiguration = (name: string) => name.trim().toLowerCase() === SAVED_RULES_NAME.toLowerCase();
+
+// True when at least one rule differs from its controller default: the
+// condition for saving the rules for next time.
+export function hasModifiedRules(options: ExperimentOptions, rules: readonly HcrRulePayload[]) {
+  return rules.some(rule => !sameHcrValues(rule, getInitialRule(options, speciesEntryKey(rule.species_code, rule.life_stage ?? ""))));
+}
+
+// Saved rules that still apply: entries eligible in today's options, as payloads.
+export function savedRulesForOptions(options: ExperimentOptions, configuration: HcrConfiguration): HcrRulePayload[] {
+  const eligible = new Set(options.species.filter(species => species.hcr_eligible)
+    .map(species => speciesEntryKey(species.species_code, species.life_stage)));
+  return configuration.rules.filter(rule => eligible.has(speciesEntryKey(rule.species_code, rule.life_stage)))
+    .map(rule => ({ species_code: rule.species_code, life_stage: rule.life_stage,
+      biomass_limit_kg: rule.biomass_limit_kg, biomass_base_kg: rule.biomass_base_kg, f_max: rule.f_max }));
 }

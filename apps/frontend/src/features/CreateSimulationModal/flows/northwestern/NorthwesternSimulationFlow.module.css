@@ -23,6 +23,15 @@
   .note { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: var(--line-height-body); }
   .hcrContent { --hcr-sidebar-width: 21rem; --hcr-sidebar-track: var(--hcr-sidebar-width); --color-input: var(--color-hcr-input); --color-input-border: var(--color-hcr-border); --color-selected: var(--color-hcr-selected); --border-default: var(--border-width) solid var(--color-hcr-border); display: flex; flex-direction: column; gap: var(--spacing-lg); min-height: 0; min-width: 0; flex: 1; }
   .introduction { flex-shrink: 0; display: grid; gap: var(--spacing-md); }
+  .savedRules { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--spacing-xs) var(--spacing-sm); margin-bottom: var(--spacing-md); padding: var(--spacing-sm); border: var(--border-default); border-radius: var(--radius-md); background: var(--color-glass-surface); color: var(--color-text); }
+  .savedRules[data-source="saved"] { border-color: var(--color-primary); }
+  .savedRules > svg { width: var(--icon-size-sm); height: var(--icon-size-sm); color: var(--color-primary-ink); }
+  .savedRules > button { grid-column: 2; justify-self: start; }
+  .savedRulesText { display: grid; min-width: 0; }
+  .savedRulesText strong { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+  .savedRulesText span { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  .savedRulesNote { display: flex; align-items: center; gap: var(--spacing-sm); margin: 0 0 var(--spacing-sm); color: var(--color-text-muted); font-size: var(--font-size-sm); }
+  .savedRulesNote svg { flex-shrink: 0; width: var(--icon-size-sm); height: var(--icon-size-sm); color: var(--color-primary-ink); }
   .introductionHeader { min-width: 0; }
   .introductionHeader h2 { margin: 0 0 var(--spacing-xs); font-size: var(--font-size-xl); line-height: var(--line-height-tight); outline: none; }
   .introductionTools { max-width: 22rem; }

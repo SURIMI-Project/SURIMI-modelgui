@@ -22,8 +22,9 @@ export const speciesLabel = (species: { species_code: string; life_stage?: strin
   `${species.species_name ?? species.species_code} (${species.species_code})${species.life_stage ? ` · ${species.life_stage}` : ""}`;
 export const displayDate = (value: string | null) => value ? new Date(value).toLocaleString("en", { timeZone: "UTC" }) + " UTC" : "Unavailable";
 
-// Runs start at the contract's start (2013 in every case: the first year the
-// modellers have data for) and end on the same day of one of these years.
+// Runs start at the contract's start (`start_date_time`, from the controller:
+// 2013 for northwestern_med and aegean_sea, 2000 for anchovy_bay on develop,
+// 2026-12-12) and end on the same day of one of these years.
 export const RUN_END_YEARS = [2025, 2030, 2040, 2050] as const;
 
 export function getStartYear(options: Pick<ExperimentOptions, "start_date_time">) {

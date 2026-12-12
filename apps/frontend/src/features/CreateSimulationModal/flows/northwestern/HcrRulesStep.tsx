@@ -1,6 +1,6 @@
 import { useRef, useState, type RefObject } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { FiInfo, FiX } from "react-icons/fi";
+import { FiBookmark, FiInfo, FiX } from "react-icons/fi";
 import { LuFish } from "react-icons/lu";
 import HcrIntroduction from "./HcrIntroduction";
 import { getDefaultRules, getInitialRule, sameHcrValues } from "./initialRules";
@@ -22,6 +22,10 @@ type Props = {
   headingRef: RefObject<HTMLHeadingElement | null>;
   onContinueWithoutRules: () => void;
   onContinueWithDefaults: (rules: HcrRulePayload[]) => void;
+  autoSaved?: { updatedAt: string; count: number };
+  ruleSource: "saved" | "defaults";
+  onUseSavedRules: () => void;
+  onStartFromDefaults: () => void;
   options: ExperimentOptions; mode: HcrMode; onModeChange: (mode: HcrMode) => void;
   configuration?: HcrConfiguration; configurationLoading: boolean; configurationError: boolean; retryConfiguration: () => void;
 };
@@ -36,6 +40,25 @@ const fields = [
   { name: "f_max", label: "Fishing mortality (per year)", scale: 1 },
 ] as const;
 
+const savedDate = (value: string) => new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+// Shows whether the editor holds the user's saved rules or starts from
+// defaults, with the switch between the two.
+function SavedRulesBanner({ saved, source, isDisabled, onUseSaved, onStartFromDefaults }: {
+  saved: { updatedAt: string; count: number }; source: "saved" | "defaults"; isDisabled: boolean; onUseSaved: () => void; onStartFromDefaults: () => void;
+}) {
+  return <div className={styles.savedRules} data-source={source} role="status">
+    <FiBookmark aria-hidden="true" />
+    <div className={styles.savedRulesText}>
+      <strong>{source === "saved" ? "Using your saved rules" : "You have saved rules"}</strong>
+      <span>{saved.count} species · saved {savedDate(saved.updatedAt)}</span>
+    </div>
+    {source === "saved"
+      ? <Button size="sm" variant="ghost" isDisabled={isDisabled} onPress={onStartFromDefaults}>Start from defaults</Button>
+      : <Button size="sm" variant="primary-outlined" isDisabled={isDisabled} onPress={onUseSaved}>Use my saved rules</Button>}
+  </div>;
+}
+
 function SpeciesText({ name, code, stage, option = false }: { name: string; code: string; stage?: string; option?: boolean }) {
   return <span className={styles.speciesItemText}>
     <Text slot={option ? "label" : undefined} truncate className={styles.speciesName}>{name}</Text>
@@ -43,7 +66,7 @@ function SpeciesText({ name, code, stage, option = false }: { name: string; code
   </span>;
 }
 
-export default function HcrRulesStep({ headingRef, options, mode, onModeChange, configuration, configurationLoading, configurationError, retryConfiguration, onContinueWithoutRules, onContinueWithDefaults }: Props) {
+export default function HcrRulesStep({ headingRef, options, mode, onModeChange, configuration, configurationLoading, configurationError, retryConfiguration, onContinueWithoutRules, onContinueWithDefaults, autoSaved, ruleSource, onUseSavedRules, onStartFromDefaults }: Props) {
   const { control, setValue, trigger, formState: { errors, isSubmitting } } = useFormContext<SimulationFormValues>();
   const rules = useWatch({ control, name: "harvest_control_rules" }) ?? [];
   const [selected, setSelected] = useState<string | null>(null);
@@ -133,6 +156,8 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
     <div className={styles.harvestLayout}>
     <aside className={styles.speciesPanel} data-mode={mode} aria-label="Species selection">
       <HcrIntroduction headingRef={headingRef} />
+      {autoSaved && mode === "custom" ? <SavedRulesBanner saved={autoSaved} source={ruleSource} isDisabled={isSubmitting}
+        onUseSaved={() => { setSelected(null); onUseSavedRules(); }} onStartFromDefaults={() => { setSelected(null); setSpeciesSearch(""); onStartFromDefaults(); }} /> : null}
       <div className={styles.speciesTools}>
       {options.hcr_configurations.length > 0 ? <Select className={styles.configurationSelect} label="Rule source" selectedKey={mode}
         options={[{ value: "custom", label: "New configuration" }, { value: "saved", label: "Saved configuration" }]}
@@ -179,7 +204,7 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
         })}</ul>}
       </div>
     </section> : <p className={styles.sidebarNote}>Choose a species to review its saved values. Edit a copy to make changes.</p>}
-    {mode === "custom" ? <p className={styles.sidebarNote}><FiInfo aria-hidden="true" /><span>Harvest control rules apply only to selected species.</span></p> : null}
+    {mode === "custom" ? <p className={styles.sidebarNote}><FiInfo aria-hidden="true" /><span>Harvest control rules apply only to selected species. Rules you change are saved for your next simulation in this case.</span></p> : null}
     </aside>
     <div className={styles.editorColumn}>
       <div className={styles.hcrOverview}>

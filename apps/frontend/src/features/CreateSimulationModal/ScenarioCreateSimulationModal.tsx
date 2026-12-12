@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { FiAlertCircle } from "react-icons/fi";
 import CreateSimulationModal from "./CreateSimulationModal";
 import type { CreateSimulationModalProps } from "./types";
 import { AppError } from "../../network/errors/appError";
 import { useExperimentOptions } from "../../serverState/scenarios/useExperimentOptions";
 import { useInitialHcrData } from "../../serverState/scenarios/useInitialHcrData";
-import { withInitialHcrData } from "./flows/northwestern/initialRules";
+import { isSavedRulesConfiguration, SAVED_RULES_NAME, withInitialHcrData } from "./flows/northwestern/initialRules";
+import { useHcrConfiguration } from "../../serverState/hcrConfigurations/useHcrConfiguration";
+import { useSaveHcrConfiguration } from "../../serverState/hcrConfigurations/useSaveHcrConfiguration";
 import { useCreateExperiment } from "../../serverState/experiments/useCreateExperiment";
 import Button from "../../components/ui/Button/Button";
 import ScenarioSimulationFlow from "./flows/ScenarioSimulationFlow";
@@ -24,6 +27,18 @@ export default function ScenarioCreateSimulationModal({ scenarioName, caseLabel,
   const setupOptions = !setupError && options.data && (needsInitialHcr
     ? initialHcr.data && withInitialHcrData(options.data, initialHcr.data)
     : options.data);
+  // The user's automatically saved rules for this scenario, if any. Loading
+  // them only delays the first render; a failure opens setup from defaults.
+  const savedSummary = options.data?.hcr_configurations.find(item => isSavedRulesConfiguration(item.name));
+  const saved = useHcrConfiguration(scenarioName, savedSummary?.id ?? "", isOpen && Boolean(savedSummary));
+  // Once the form is open it stays mounted, even when saving creates the
+  // configuration and its detail query starts.
+  const [flowStarted, setFlowStarted] = useState(false);
+  const savedSettled = !savedSummary || !saved.isPending || saved.isError;
+  const readyOptions = setupOptions && (flowStarted || savedSettled) ? setupOptions : undefined;
+  if (readyOptions && !flowStarted) setFlowStarted(true);
+  if (!isOpen && flowStarted) setFlowStarted(false);
+  const saveRules = useSaveHcrConfiguration(scenarioName);
   const status = setupError instanceof AppError ? setupError.status : undefined;
   const serverError = status !== undefined && status >= 500;
   const connectionError = setupError instanceof AppError && setupError.kind === "network";
@@ -35,7 +50,9 @@ export default function ScenarioCreateSimulationModal({ scenarioName, caseLabel,
     : "Required setup data could not be loaded. Please try again.";
   const create = useCreateExperiment(scenarioName);
   return <CreateSimulationModal isOpen={isOpen} onClose={onClose} isSubmitting={create.isPending} title={`${caseLabel} · Set up scenario`}>
-    {setupOptions ? <ScenarioSimulationFlow caseLabel={caseLabel} options={setupOptions} onClose={onClose}
+    {readyOptions ? <ScenarioSimulationFlow caseLabel={caseLabel} options={readyOptions} onClose={onClose}
+      savedRules={saved.data && savedSummary && saved.data.id === savedSummary.id ? saved.data : undefined}
+      onSaveRules={rules => saveRules.mutateAsync({ id: savedSummary?.id, payload: { name: SAVED_RULES_NAME, rules } }).then(() => undefined)}
       onCreate={payload => create.mutateAsync(payload)} onComplete={experiment => { onComplete?.(experiment); onClose(); }} />
       : <div className={styles.root}>
         <div className={styles.setupState} aria-busy={setupFetching}>

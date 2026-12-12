@@ -1,5 +1,5 @@
 import { getClimateScenarioContent } from "../../../../../mock-data/content/climateScenarios";
-import { FiCheckCircle, FiClock, FiCloud, FiMapPin, FiSliders } from "react-icons/fi";
+import { FiBookmark, FiCheckCircle, FiClock, FiCloud, FiMapPin, FiSliders } from "react-icons/fi";
 import { LuFish } from "react-icons/lu";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import Input from "../../../../components/ui/Input/Input";
@@ -41,8 +41,8 @@ function RuleReview({ rule, options }: { rule: HcrRulePayload; options: Experime
   </tr>;
 }
 
-type Props = { caseLabel: string; options: ExperimentOptions; mode: HcrMode; configuration?: HcrConfiguration };
-export default function ReviewStep({ caseLabel, options, mode, configuration }: Props) {
+type Props = { caseLabel: string; options: ExperimentOptions; mode: HcrMode; configuration?: HcrConfiguration; willSaveRules?: boolean };
+export default function ReviewStep({ caseLabel, options, mode, configuration, willSaveRules = false }: Props) {
   const { control } = useFormContext<SimulationFormValues>();
   const values = useWatch({ control });
   const duration = getRunDurations(options).find(item => item.end && values.end_date_time && new Date(item.end).getTime() === new Date(values.end_date_time).getTime());
@@ -63,6 +63,7 @@ export default function ReviewStep({ caseLabel, options, mode, configuration }: 
       </section>
       <section className={styles.reviewRules} aria-label="Harvest control details">
         {mode === "saved" && ruleCount > 0 ? <p className={styles.note}>{configuration?.name}</p> : null}
+        {willSaveRules ? <p className={styles.savedRulesNote}><FiBookmark aria-hidden="true" />These rules will be saved for your next simulation in this case.</p> : null}
         {reviewedRules.length > 0 ? <>
           <div className={styles.reviewRuleList} role="region" aria-label="Selected species rule values" tabIndex={0}>
             <table className={styles.reviewTable} aria-label="Harvest control rules">

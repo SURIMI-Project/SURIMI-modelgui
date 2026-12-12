@@ -12,10 +12,10 @@ import { useHcrConfiguration } from "../../../serverState/hcrConfigurations/useH
 import { MAX_HCR_BIOMASS_KG, MAX_HCR_FISHING_MORTALITY } from "../components/HarvestControlInputs/limits";
 import ClimateScenarioStep from "./northwestern/ClimateScenarioStep";
 import RunSettingsStep from "./northwestern/RunSettingsStep";
-import { speciesEntryKey } from "../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
+import { speciesEntryKey, type HcrConfiguration, type HcrRulePayload } from "../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import HcrRulesStep from "./northwestern/HcrRulesStep";
 import ReviewStep from "./northwestern/ReviewStep";
-import { getDefaultRules } from "./northwestern/initialRules";
+import { getDefaultRules, hasModifiedRules, isSavedRulesConfiguration, savedRulesForOptions } from "./northwestern/initialRules";
 import { simulationFormSchema, type HcrMode, type SimulationFormValues, type SimulationSubmission } from "./northwestern/form";
 import styles from "../CreateSimulationModal.module.css";
 import local from "./northwestern/NorthwesternSimulationFlow.module.css";
@@ -26,13 +26,21 @@ type Props = {
   onCreate: (payload: SimulationSubmission) => Promise<Experiment>;
   onClose: () => void;
   onComplete: (experiment: Experiment) => void;
+  // The user's automatically saved rules for this scenario, and how to save them.
+  savedRules?: HcrConfiguration;
+  onSaveRules?: (rules: HcrRulePayload[]) => Promise<void>;
 };
 type Screen = "hcr" | "settings" | "climate" | "review";
 const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "Until which year would you like to run your simulation?", climate: climateHeading, review: "Review your simulation" };
-export default function ScenarioSimulationFlow({ caseLabel, options: latestOptions, onCreate, onClose, onComplete }: Props) {
+export default function ScenarioSimulationFlow({ caseLabel, options: latestOptions, onCreate, onClose, onComplete, savedRules, onSaveRules }: Props) {
   // Keep the opened form stable when the query refetches; submission validates
   // against the service's current options again without resetting the draft.
-  const [options] = useState(latestOptions);
+  // The automatically saved rules are offered by the banner, not the named list.
+  const [options] = useState(() => ({ ...latestOptions,
+    hcr_configurations: latestOptions.hcr_configurations.filter(item => !isSavedRulesConfiguration(item.name)) }));
+  const [savedInitial] = useState(() => savedRules ? savedRulesForOptions(options, savedRules) : []);
+  const savedInfo = savedRules && savedInitial.length > 0 ? { updatedAt: savedRules.updated_at, count: savedInitial.length } : undefined;
+  const [ruleSource, setRuleSource] = useState<"saved" | "defaults">(savedInfo ? "saved" : "defaults");
   // The API sends exactly the supplied rules; an empty list means no HCRs.
   // Only explicitly selected species belong in the submitted rules.
   const hasHcr = options.species.some(species => species.hcr_eligible);
@@ -51,7 +59,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const body = useRef<HTMLDivElement>(null);
   const form = useForm<SimulationFormValues, unknown, SimulationSubmission>({
     resolver: zodResolver(simulationFormSchema(options)),
-    defaultValues: { name: "", scenario_name: options.scenario_name, end_date_time: "", is_mse_run: false, climate_scenario: null, harvest_control_rules: [], hcr_configuration_id: null },
+    defaultValues: { name: "", scenario_name: options.scenario_name, end_date_time: "", is_mse_run: false, climate_scenario: null, harvest_control_rules: savedInfo ? savedInitial : [], hcr_configuration_id: null },
     mode: "onBlur",
   });
   const draftValues = useWatch({ control: form.control });
@@ -62,6 +70,9 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const configuration = useHcrConfiguration(options.scenario_name, configurationId ?? "", mode === "saved");
   const savedReady = mode !== "saved" || Boolean(configurationId && configuration.data && !configuration.isError && !configuration.isFetching && configuration.data.rules.every(rule => rule.eligible && options.species.some(entry => entry.hcr_eligible && speciesEntryKey(entry.species_code, entry.life_stage) === speciesEntryKey(rule.species_code, rule.life_stage)) && rule.biomass_limit_kg > 0 && rule.biomass_limit_kg <= MAX_HCR_BIOMASS_KG && rule.biomass_base_kg > 0 && rule.biomass_base_kg <= MAX_HCR_BIOMASS_KG && rule.f_max > 0 && rule.f_max <= MAX_HCR_FISHING_MORTALITY));
   const submitting = form.formState.isSubmitting;
+  const draftRules = draftValues.harvest_control_rules ?? [];
+  // Changed rules are saved for this user and scenario when the simulation is created.
+  const willSaveRules = Boolean(onSaveRules) && mode === "custom" && draftRules.length > 0 && hasModifiedRules(options, draftRules as HcrRulePayload[]);
   const datesAvailable = Boolean(options.start_date_time && options.maximum_end_date_time);
   const canSubmit = datesAvailable && savedReady;
   const selectedRuleCount = mode === "saved" ? configuration.data?.rules.length ?? 0 : draftValues.harvest_control_rules?.length ?? 0;
@@ -117,9 +128,19 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   };
   const changeMode = (next: HcrMode) => {
     setMode(next);
+    setRuleSource("defaults");
     form.setValue("harvest_control_rules", next === "saved" ? undefined : [], { shouldDirty: true });
     form.setValue("hcr_configuration_id", null, { shouldDirty: true });
     form.clearErrors(["harvest_control_rules", "hcr_configuration_id"]);
+  };
+  const applySavedRules = () => {
+    setRuleSource("saved");
+    form.setValue("harvest_control_rules", savedInitial, { shouldDirty: true, shouldValidate: true });
+  };
+  const startFromDefaults = () => {
+    setRuleSource("defaults");
+    form.setValue("harvest_control_rules", [], { shouldDirty: true });
+    form.clearErrors("harvest_control_rules");
   };
   const next = async () => {
     if (blockedReason) return;
@@ -153,6 +174,11 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
       }
       return;
     }
+    // Saving is a convenience: a failure must not undo or hide the created simulation.
+    if (willSaveRules && onSaveRules && payload.harvest_control_rules) {
+      try { await onSaveRules(payload.harvest_control_rules); }
+      catch (error) { console.warn("Could not save the harvest control rules for next time.", error); }
+    }
     onComplete(experiment);
   });
   return <FormProvider {...form}>
@@ -174,9 +200,10 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
               void goToScreen("settings");
             }}
             configuration={configuration.data} configurationLoading={mode === "saved" && Boolean(configurationId) && configuration.isFetching}
-            configurationError={configuration.isError} retryConfiguration={() => { void configuration.refetch(); }} /></div>
+            configurationError={configuration.isError} retryConfiguration={() => { void configuration.refetch(); }}
+            autoSaved={savedInfo} ruleSource={ruleSource} onUseSavedRules={applySavedRules} onStartFromDefaults={startFromDefaults} /></div>
           {screen === "climate" ? <ClimateScenarioStep options={options} /> : null}
-          {screen === "review" ? <ReviewStep caseLabel={caseLabel} options={options} mode={mode} configuration={configuration.data} /> : null}
+          {screen === "review" ? <ReviewStep caseLabel={caseLabel} options={options} mode={mode} configuration={configuration.data} willSaveRules={willSaveRules} /> : null}
         </fieldset>
         {!options.start_date_time || !options.maximum_end_date_time ? <p className={local.error} role="alert">Date limits are unavailable. This case cannot be submitted yet.</p> : null}
         {form.formState.errors.root?.server?.message ? <p className={local.error} role="alert">{form.formState.errors.root.server.message} Your inputs have been kept. Use Previous to review them.</p> : null}
