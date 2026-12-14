@@ -39,7 +39,9 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const [options] = useState(() => ({ ...latestOptions,
     hcr_configurations: latestOptions.hcr_configurations.filter(item => !isSavedRulesConfiguration(item.name)) }));
   const [savedInitial] = useState(() => savedRules ? savedRulesForOptions(options, savedRules) : []);
-  const savedInfo = savedRules && savedInitial.length > 0 ? { updatedAt: savedRules.updated_at, count: savedInitial.length } : undefined;
+  const savedInfo = savedRules && savedInitial.length > 0 ? { updatedAt: savedRules.updated_at,
+    species: savedInitial.map(rule => ({ code: rule.species_code, stage: rule.life_stage ?? "", changed: hasModifiedRules(options, [rule]),
+      name: options.species.find(item => item.species_code === rule.species_code && item.life_stage === (rule.life_stage ?? ""))?.species_name ?? rule.species_code })) } : undefined;
   const [ruleSource, setRuleSource] = useState<"saved" | "defaults">(savedInfo ? "saved" : "defaults");
   // The API sends exactly the supplied rules; an empty list means no HCRs.
   // Only explicitly selected species belong in the submitted rules.

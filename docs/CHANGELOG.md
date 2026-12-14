@@ -41,7 +41,7 @@ contract (2013; 2000 for Anchovy Bay) and offers end years 2025, 2030, 2040 and 
 When a user creates a simulation with changed harvest control rules, the
 frontend saves them as the configuration "My saved rules" for that user and
 case, through the existing `hcr-configurations` API. The next setup of that
-case opens with them, under a banner that offers Start from defaults.
+case opens with them, under a compact box that lists the saved species (changed ones highlighted) and offers Use defaults.
 
 > **Deploying this:** frontend image only.
 

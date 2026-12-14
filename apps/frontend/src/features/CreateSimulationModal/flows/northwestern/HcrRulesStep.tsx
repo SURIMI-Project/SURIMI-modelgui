@@ -22,7 +22,7 @@ type Props = {
   headingRef: RefObject<HTMLHeadingElement | null>;
   onContinueWithoutRules: () => void;
   onContinueWithDefaults: (rules: HcrRulePayload[]) => void;
-  autoSaved?: { updatedAt: string; count: number };
+  autoSaved?: SavedRulesInfo;
   ruleSource: "saved" | "defaults";
   onUseSavedRules: () => void;
   onStartFromDefaults: () => void;
@@ -40,22 +40,30 @@ const fields = [
   { name: "f_max", label: "Fishing mortality (per year)", scale: 1 },
 ] as const;
 
+export type SavedRulesInfo = { updatedAt: string; species: { code: string; stage: string; name: string; changed: boolean }[] };
+
 const savedDate = (value: string) => new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-// Shows whether the editor holds the user's saved rules or starts from
-// defaults, with the switch between the two.
+// One compact row: which rules the editor holds (saved or defaults), the
+// saved species as code chips (full names on hover) and the switch.
 function SavedRulesBanner({ saved, source, isDisabled, onUseSaved, onStartFromDefaults }: {
-  saved: { updatedAt: string; count: number }; source: "saved" | "defaults"; isDisabled: boolean; onUseSaved: () => void; onStartFromDefaults: () => void;
+  saved: SavedRulesInfo; source: "saved" | "defaults"; isDisabled: boolean; onUseSaved: () => void; onStartFromDefaults: () => void;
 }) {
-  return <div className={styles.savedRules} data-source={source} role="status">
-    <FiBookmark aria-hidden="true" />
-    <div className={styles.savedRulesText}>
-      <strong>{source === "saved" ? "Using your saved rules" : "You have saved rules"}</strong>
-      <span>{saved.count} species · saved {savedDate(saved.updatedAt)}</span>
-    </div>
-    {source === "saved"
-      ? <Button size="sm" variant="ghost" isDisabled={isDisabled} onPress={onStartFromDefaults}>Start from defaults</Button>
-      : <Button size="sm" variant="primary-outlined" isDisabled={isDisabled} onPress={onUseSaved}>Use my saved rules</Button>}
+  const names = saved.species.map(item => `${item.name}${item.stage ? ` (${item.stage})` : ""}`).join(", ");
+  return <div className={styles.savedRules} data-source={source} role="status"
+    title={`Saved ${savedDate(saved.updatedAt)}: ${names}`}>
+    <span className={styles.savedRulesHead}>
+      <FiBookmark aria-hidden="true" />
+      <strong>{source === "saved" ? "Your saved rules" : "Saved rules available"}</strong>
+      {source === "saved"
+        ? <Button size="sm" variant="ghost" className={styles.savedRulesAction} isDisabled={isDisabled} onPress={onStartFromDefaults}>Use defaults</Button>
+        : <Button size="sm" variant="ghost" className={styles.savedRulesAction} isDisabled={isDisabled} onPress={onUseSaved}>Use saved</Button>}
+    </span>
+    <ul className={styles.savedRulesSpecies} aria-label={`Saved species: ${names}`}>
+      {saved.species.map(item => <li key={`${item.code}-${item.stage}`} data-changed={item.changed || undefined}
+        title={`${item.name}${item.stage ? ` (${item.stage})` : ""}${item.changed ? ": your values" : ": default values"}`}>
+        {item.code}{item.stage ? <small>{item.stage}</small> : null}</li>)}
+    </ul>
   </div>;
 }
 
