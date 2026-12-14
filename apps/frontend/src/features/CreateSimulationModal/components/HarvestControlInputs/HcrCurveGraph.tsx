@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
 import { createTacHoverPlugin } from "./tacHoverPlugin";
+import { formatHcrTick, formatHcrValue } from "./format";
 import {
   type ActiveElement,
   Chart as ChartJS,
@@ -35,8 +36,6 @@ type HcrCurveGraphProps = {
   onDrag: (pointIndex: number, point: GraphPoint) => GraphPoint | null;
   onDragEnd: (pointIndex: number) => void;
 };
-
-const formatDisplayValue = (value: number) => value.toLocaleString("en", { maximumSignificantDigits: 8 });
 
 const HcrCurveGraph = ({
   activeRow,
@@ -91,7 +90,7 @@ const HcrCurveGraph = ({
         max: xMax / 1000,
         ticks: {
           color: text,
-          callback: (value) => formatDisplayValue(Number(value)),
+          callback: (value) => formatHcrTick(Number(value)),
         },
         grid: {
           color: border,
@@ -108,7 +107,7 @@ const HcrCurveGraph = ({
         max: yMax,
         ticks: {
           color: text,
-          callback: (value) => formatDisplayValue(Number(value)),
+          callback: (value) => formatHcrTick(Number(value)),
         },
         grid: {
           color: border,
@@ -140,7 +139,7 @@ const HcrCurveGraph = ({
     dragX: !isReadOnly,
     dragY: !isReadOnly,
     showTooltip: false,
-    round: 4,
+    round: 2,
     onDragStart: (
       _event: unknown,
       datasetIndex: number,
@@ -208,7 +207,7 @@ const HcrCurveGraph = ({
     ],
   };
 
-  return <Line ref={chartRef} plugins={[tacHoverPlugin]} options={chartOptions} data={chartData} role="img" aria-label={`${activeRow.label}: biomass limit ${activeRow.biomassLimit / 1000} tonnes, biomass base ${activeRow.biomassBase / 1000} tonnes, fishing mortality ${activeRow.fMax} per year. Annual TAC at the biomass base: ${activeRow.biomassBase <= activeRow.biomassLimit ? 0 : activeRow.biomassBase / 1000 * activeRow.fMax} tonnes per year`} />;
+  return <Line ref={chartRef} plugins={[tacHoverPlugin]} options={chartOptions} data={chartData} role="img" aria-label={`${activeRow.label}: biomass limit ${formatHcrValue(activeRow.biomassLimit / 1000)} tonnes, biomass base ${formatHcrValue(activeRow.biomassBase / 1000)} tonnes, fishing mortality ${formatHcrValue(activeRow.fMax)} per year. Total allowable catch (TAC) at the biomass base: ${formatHcrValue(activeRow.biomassBase <= activeRow.biomassLimit ? 0 : activeRow.biomassBase / 1000 * activeRow.fMax)} tonnes per year`} />;
 };
 
 export default HcrCurveGraph;

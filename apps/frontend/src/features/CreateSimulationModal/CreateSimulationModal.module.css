@@ -31,6 +31,8 @@
   .footerActions { display: flex; align-items: center; justify-content: flex-end; gap: var(--spacing-sm); flex-wrap: wrap; min-width: 0; }
   .footerActions button { white-space: normal; }
   .footer button { flex-shrink: 0; }
+  .confirmText { margin: 0 0 var(--spacing-lg); color: var(--color-text-muted); line-height: var(--line-height-body); }
+  .confirmActions { display: flex; justify-content: flex-end; gap: var(--spacing-sm); flex-wrap: wrap; }
   .chartSurface { height: var(--setup-chart-height); min-width: 0; }
   .curvePlaceholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-md); padding: var(--spacing-lg); text-align: center; }
   .setupState { display: grid; flex: 1; min-height: 0; overflow: auto; place-items: center; padding: var(--spacing-xl); }

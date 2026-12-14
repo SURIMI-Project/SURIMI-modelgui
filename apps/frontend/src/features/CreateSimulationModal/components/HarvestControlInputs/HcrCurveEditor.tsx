@@ -1,4 +1,5 @@
 import { MAX_HCR_BIOMASS_KG, MAX_HCR_FISHING_MORTALITY } from "./limits";
+import { roundHcr } from "./format";
 import { useRef, useState } from "react";
 import HcrCurveGraph from "./HcrCurveGraph";
 import type { GraphPoint } from "./types";
@@ -47,9 +48,12 @@ export default function HcrCurveEditor({ rule, label, onChange }: Props) {
       }}
       onDrag={(pointIndex, point) => {
         if (!onChange || (pointIndex !== 1 && pointIndex !== 2)) return null;
+        // Dragged values snap to two decimals in display units: 0.01 t (10 kg)
+        // and 0.01 per year, the smallest positive values a handle can take.
+        const biomass = Math.max(10, Math.min(roundHcr(point.x / 1000) * 1000, MAX_HCR_BIOMASS_KG));
         const next = pointIndex === 1
-          ? { x: Math.max(Number.EPSILON, Math.min(point.x, MAX_HCR_BIOMASS_KG)), y: 0 }
-          : { x: Math.max(Number.EPSILON, Math.min(point.x, MAX_HCR_BIOMASS_KG)), y: Math.max(Number.EPSILON, Math.min(point.y, MAX_HCR_FISHING_MORTALITY)) };
+          ? { x: biomass, y: 0 }
+          : { x: biomass, y: Math.max(0.01, Math.min(roundHcr(point.y), MAX_HCR_FISHING_MORTALITY)) };
         draft.current = { pointIndex, point: next };
         return next;
       }}

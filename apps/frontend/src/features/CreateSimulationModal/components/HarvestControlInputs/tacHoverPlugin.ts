@@ -1,7 +1,6 @@
 import type { Plugin } from "chart.js";
 import type { GraphPoint } from "./types";
-
-const format = (value: number) => value.toLocaleString("en", { maximumSignificantDigits: 6 });
+import { formatHcrValue as format, roundHcr } from "./format";
 
 // The chart uses tonnes; form values and the API continue to use kilograms.
 export function createTacHoverPlugin(theme: { text: string; surface: string; border: string; primary: string; font: string }): Plugin<"line"> & { setDragging: (value: boolean) => void } {
@@ -47,11 +46,14 @@ export function createTacHoverPlugin(theme: { text: string; surface: string; bor
       const { ctx, width, height } = chart;
       const pointX = chart.scales.x.getPixelForValue(hover.x);
       const pointY = chart.scales.y.getPixelForValue(hover.y);
+      // Multiply the shown (rounded) values so the formula line adds up.
+      const biomass = roundHcr(hover.x);
+      const mortality = roundHcr(hover.y);
       const lines = [
-        `Biomass: ${format(hover.x)} tonnes`,
-        `Fishing mortality: ${format(hover.y)} per year`,
-        `TAC = ${format(hover.x)} × ${format(hover.y)}`,
-        `Annual TAC: ${format(hover.x * hover.y)} tonnes/year`,
+        `Biomass: ${format(biomass)} tonnes`,
+        `Fishing mortality: ${format(mortality)} per year`,
+        `TAC = ${format(biomass)} t × ${format(mortality)} per year`,
+        `Total allowable catch: ${format(biomass * mortality)} t/year`,
       ];
       ctx.save();
       ctx.font = `500 14px ${theme.font}`;

@@ -19,6 +19,45 @@ What changed and why. Link to the feature folder.
 
 ---
 
+## 2026-12-14
+
+### Feature — Simulation setup asks before discarding changes
+
+Closing the simulation setup (X, Cancel, Escape or a click outside) with
+unsaved changes now asks "Discard your changes?"; reloading the page shows the
+browser's leave-page warning. A click outside closes setup without reaching
+the page underneath. Fixes: closing setup with X no longer crashes; only
+species whose HCR values differ from the defaults are saved for next time.
+See `apps/frontend/src/features/CreateSimulationModal/README.md`.
+
+> **Deploying this:** frontend only; nothing to configure.
+
+## 2026-12-12
+
+### Feature — HCR step and run duration: defaults, TAC, end years
+
+In the simulation setup (frontend), the HCR step shows values with two
+decimal places, explains TAC (Total Allowable Catch) beside the formula, and
+no longer shows initial biomass and initial fishing mortality. "Continue
+without HCR" is now **Continue with default HCR for all species**: it sends
+every HCR-eligible species with the controller's default rule, listed in a
+table under the button. The duration step shows the start year from the
+contract (2013; 2000 for Anchovy Bay) and offers end years 2025, 2030, 2040 and 2050 instead of
+5, 10, 25 and 50 years. Detail in
+`apps/frontend/src/features/CreateSimulationModal/README.md` and
+`apps/frontend/docs/work-logs/2026-12-12.md`.
+
+> **Deploying this:** frontend image only; no API, migration or env change.
+
+### Feature — HCR rules saved for next time
+
+When a user creates a simulation with changed harvest control rules, the
+frontend saves them as the configuration "My saved rules" for that user and
+case, through the existing `hcr-configurations` API. The next setup of that
+case opens with them, under a compact box that lists the saved species (only those whose values differ from the defaults are saved and preselected) and offers Use defaults.
+
+> **Deploying this:** frontend image only.
+
 ## 2026-12-08
 
 ### Feature — Delete users; manage users in the backend console

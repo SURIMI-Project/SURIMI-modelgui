@@ -1,5 +1,5 @@
 import { getClimateScenarioContent } from "../../../../../mock-data/content/climateScenarios";
-import { FiCheckCircle, FiClock, FiCloud, FiMapPin, FiSliders } from "react-icons/fi";
+import { FiBookmark, FiCheckCircle, FiClock, FiCloud, FiMapPin, FiSliders } from "react-icons/fi";
 import { LuFish } from "react-icons/lu";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import Input from "../../../../components/ui/Input/Input";
@@ -7,6 +7,7 @@ import type { ExperimentOptions } from "../../../../network/services/scenarios/s
 import type { HcrConfiguration, HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import { getRunDurations, type SimulationFormValues, type HcrMode } from "./form";
 import { getInitialRule, sameHcrValues } from "./initialRules";
+import { formatHcrValue } from "../../components/HarvestControlInputs/format";
 import { speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import styles from "./NorthwesternSimulationFlow.module.css";
 
@@ -16,7 +17,7 @@ const ruleFields = [
   { key: "f_max", label: "Fishing mortality", scale: 1, unit: "per year" },
 ] as const;
 const formatValue = (value: number | undefined, scale: number) => value !== undefined && Number.isFinite(value)
-  ? (value / scale).toLocaleString("en", { maximumSignificantDigits: 8 }) : "Unavailable";
+  ? formatHcrValue(value / scale) : "Unavailable";
 
 function RuleReview({ rule, options }: { rule: HcrRulePayload; options: ExperimentOptions }) {
   const key = speciesEntryKey(rule.species_code, rule.life_stage ?? "");
@@ -40,8 +41,8 @@ function RuleReview({ rule, options }: { rule: HcrRulePayload; options: Experime
   </tr>;
 }
 
-type Props = { caseLabel: string; options: ExperimentOptions; mode: HcrMode; configuration?: HcrConfiguration };
-export default function ReviewStep({ caseLabel, options, mode, configuration }: Props) {
+type Props = { caseLabel: string; options: ExperimentOptions; mode: HcrMode; configuration?: HcrConfiguration; willSaveRules?: boolean };
+export default function ReviewStep({ caseLabel, options, mode, configuration, willSaveRules = false }: Props) {
   const { control } = useFormContext<SimulationFormValues>();
   const values = useWatch({ control });
   const duration = getRunDurations(options).find(item => item.end && values.end_date_time && new Date(item.end).getTime() === new Date(values.end_date_time).getTime());
@@ -56,12 +57,13 @@ export default function ReviewStep({ caseLabel, options, mode, configuration }: 
       <section className={styles.reviewSummary} aria-label="Your selections">
         <dl className={`${styles.review} ${styles.reviewSettings}`}>
           <div><dt><FiMapPin aria-hidden="true" /> Case study</dt><dd>{caseLabel}</dd></div>
-          <div><dt><FiClock aria-hidden="true" /> Run duration</dt><dd>{duration ? `${duration.years} years` : "Unavailable"}</dd></div>
+          <div><dt><FiClock aria-hidden="true" /> Run period</dt><dd>{duration ? `${duration.year - duration.years}–${duration.year} (${duration.years} years)` : "Unavailable"}</dd></div>
           <div><dt><FiCloud aria-hidden="true" /> Climate scenario</dt><dd>{values.climate_scenario ? getClimateScenarioContent(values.climate_scenario).title : options.climate_scenarios.length === 0 ? "No options available" : "Not selected"}</dd></div>
         </dl>
       </section>
       <section className={styles.reviewRules} aria-label="Harvest control details">
         {mode === "saved" && ruleCount > 0 ? <p className={styles.note}>{configuration?.name}</p> : null}
+        {willSaveRules ? <p className={styles.savedRulesNote}><FiBookmark aria-hidden="true" />These rules will be saved for your next simulation in this case.</p> : null}
         {reviewedRules.length > 0 ? <>
           <div className={styles.reviewRuleList} role="region" aria-label="Selected species rule values" tabIndex={0}>
             <table className={styles.reviewTable} aria-label="Harvest control rules">
