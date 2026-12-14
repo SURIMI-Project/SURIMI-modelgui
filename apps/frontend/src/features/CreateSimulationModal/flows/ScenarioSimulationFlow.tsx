@@ -232,7 +232,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
           else { if (hasHcr && mode === "none") changeMode("custom"); void goToScreen("hcr"); }
         }}>{screen === firstStep ? "CANCEL" : "PREVIOUS"}</Button>
         <div className={styles.footerActions}>
-          {screen === "hcr" && mode === "custom" && selectedRuleCount === 0 && hasHcr ? <Button variant="primary-outlined" type="button"
+          {screen === "hcr" && selectedRuleCount === 0 && hasHcr && (mode === "custom" || (mode === "saved" && Boolean(configuration.data) && !configuration.isFetching)) ? <Button variant="primary-outlined" type="button"
             isDisabled={submitting || transitioning || !options.start_date_time || !options.maximum_end_date_time} onPress={() => {
               if (defaultRules) {
                 changeMode("custom");
