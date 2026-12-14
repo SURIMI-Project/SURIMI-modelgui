@@ -15,7 +15,7 @@ import RunSettingsStep from "./northwestern/RunSettingsStep";
 import { speciesEntryKey, type HcrConfiguration, type HcrRulePayload } from "../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import HcrRulesStep from "./northwestern/HcrRulesStep";
 import ReviewStep from "./northwestern/ReviewStep";
-import { getDefaultRules, hasModifiedRules, isSavedRulesConfiguration, savedRulesForOptions } from "./northwestern/initialRules";
+import { getDefaultRules, hasModifiedRules, modifiedRules, isSavedRulesConfiguration, savedRulesForOptions } from "./northwestern/initialRules";
 import { simulationFormSchema, type HcrMode, type SimulationFormValues, type SimulationSubmission } from "./northwestern/form";
 import styles from "../CreateSimulationModal.module.css";
 import local from "./northwestern/NorthwesternSimulationFlow.module.css";
@@ -40,13 +40,14 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
     hcr_configurations: latestOptions.hcr_configurations.filter(item => !isSavedRulesConfiguration(item.name)) }));
   const [savedInitial] = useState(() => savedRules ? savedRulesForOptions(options, savedRules) : []);
   const savedInfo = savedRules && savedInitial.length > 0 ? { updatedAt: savedRules.updated_at,
-    species: savedInitial.map(rule => ({ code: rule.species_code, stage: rule.life_stage ?? "", changed: hasModifiedRules(options, [rule]),
+    species: savedInitial.map(rule => ({ code: rule.species_code, stage: rule.life_stage ?? "",
       name: options.species.find(item => item.species_code === rule.species_code && item.life_stage === (rule.life_stage ?? ""))?.species_name ?? rule.species_code })) } : undefined;
   const [ruleSource, setRuleSource] = useState<"saved" | "defaults">(savedInfo ? "saved" : "defaults");
   // The API sends exactly the supplied rules; an empty list means no HCRs.
   // Only explicitly selected species belong in the submitted rules.
   const hasHcr = options.species.some(species => species.hcr_eligible);
-  const defaultsAvailable = getDefaultRules(options) !== null;
+  const [defaultRules] = useState(() => getDefaultRules(options));
+  const defaultsAvailable = defaultRules !== null;
   const firstStep: Screen = "hcr";
   const [screen, setScreen] = useState<Screen>(firstStep);
   const controls = useAnimationControls();
@@ -178,7 +179,7 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
     }
     // Saving is a convenience: a failure must not undo or hide the created simulation.
     if (willSaveRules && onSaveRules && payload.harvest_control_rules) {
-      try { await onSaveRules(payload.harvest_control_rules); }
+      try { await onSaveRules(modifiedRules(options, payload.harvest_control_rules)); }
       catch (error) { console.warn("Could not save the harvest control rules for next time.", error); }
     }
     onComplete(experiment);
@@ -196,11 +197,6 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
           <div hidden={screen !== "settings"}><RunSettingsStep options={options} /></div>
           <div className={local.hcrStep} hidden={screen !== "hcr"}><HcrRulesStep headingRef={heading} options={options} mode={mode} onModeChange={changeMode}
             onContinueWithoutRules={() => { changeMode("none"); void goToScreen("settings"); }}
-            onContinueWithDefaults={rules => {
-              changeMode("custom");
-              form.setValue("harvest_control_rules", rules, { shouldDirty: true, shouldValidate: true });
-              void goToScreen("settings");
-            }}
             configuration={configuration.data} configurationLoading={mode === "saved" && Boolean(configurationId) && configuration.isFetching}
             configurationError={configuration.isError} retryConfiguration={() => { void configuration.refetch(); }}
             autoSaved={savedInfo} ruleSource={ruleSource} onUseSavedRules={applySavedRules} onStartFromDefaults={startFromDefaults} /></div>
@@ -223,6 +219,14 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
           else { if (hasHcr && mode === "none") changeMode("custom"); void goToScreen("hcr"); }
         }}>{screen === firstStep ? "CANCEL" : "PREVIOUS"}</Button>
         <div className={styles.footerActions}>
+          {screen === "hcr" && mode === "custom" && selectedRuleCount === 0 && hasHcr ? <Button variant="primary-outlined" type="button"
+            isDisabled={submitting || transitioning || !options.start_date_time || !options.maximum_end_date_time} onPress={() => {
+              if (defaultRules) {
+                changeMode("custom");
+                form.setValue("harvest_control_rules", defaultRules, { shouldDirty: true, shouldValidate: true });
+              } else changeMode("none");
+              void goToScreen("settings");
+            }}>{defaultRules ? "CONTINUE WITH DEFAULT HCR FOR ALL SPECIES" : "CONTINUE WITHOUT HARVEST CONTROL RULES"}</Button> : null}
           <TooltipTrigger delay={250} isDisabled={!blockedReason || transitioning || submitting}>
             <DisabledTooltipTarget label={actionLabel} isDisabled={actionDisabled}>{actionButton}</DisabledTooltipTarget>
             <Tooltip className={screen === "hcr" ? undefined : styles.laterStepTooltip}>{blockedReason}</Tooltip>

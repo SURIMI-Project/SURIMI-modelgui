@@ -71,11 +71,18 @@ export function hasModifiedRules(options: ExperimentOptions, rules: readonly Hcr
   return rules.some(rule => !sameHcrValues(rule, getInitialRule(options, speciesEntryKey(rule.species_code, rule.life_stage ?? ""))));
 }
 
-// Saved rules that still apply: entries eligible in today's options, as payloads.
+// Only rules that differ from their controller default: what is saved, and
+// what a saved configuration preselects next time.
+export function modifiedRules<T extends HcrRulePayload>(options: ExperimentOptions, rules: readonly T[]): T[] {
+  return rules.filter(rule => hasModifiedRules(options, [rule]));
+}
+
+// Saved rules that still apply and still differ from the defaults: entries
+// eligible in today's options, as payloads.
 export function savedRulesForOptions(options: ExperimentOptions, configuration: HcrConfiguration): HcrRulePayload[] {
   const eligible = new Set(options.species.filter(species => species.hcr_eligible)
     .map(species => speciesEntryKey(species.species_code, species.life_stage)));
-  return configuration.rules.filter(rule => eligible.has(speciesEntryKey(rule.species_code, rule.life_stage)))
+  return modifiedRules(options, configuration.rules.filter(rule => eligible.has(speciesEntryKey(rule.species_code, rule.life_stage)))
     .map(rule => ({ species_code: rule.species_code, life_stage: rule.life_stage,
-      biomass_limit_kg: rule.biomass_limit_kg, biomass_base_kg: rule.biomass_base_kg, f_max: rule.f_max }));
+      biomass_limit_kg: rule.biomass_limit_kg, biomass_base_kg: rule.biomass_base_kg, f_max: rule.f_max })));
 }

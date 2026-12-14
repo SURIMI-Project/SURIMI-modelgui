@@ -36,7 +36,8 @@ export default function ScenarioCreateSimulationModal({ scenarioName, caseLabel,
   const [flowStarted, setFlowStarted] = useState(false);
   const savedSettled = !savedSummary || !saved.isPending || saved.isError;
   const readyOptions = setupOptions && (flowStarted || savedSettled) ? setupOptions : undefined;
-  if (readyOptions && !flowStarted) setFlowStarted(true);
+  // Only while open: closed, the cached options would set it again every render.
+  if (isOpen && readyOptions && !flowStarted) setFlowStarted(true);
   if (!isOpen && flowStarted) setFlowStarted(false);
   const saveRules = useSaveHcrConfiguration(scenarioName);
   const status = setupError instanceof AppError ? setupError.status : undefined;

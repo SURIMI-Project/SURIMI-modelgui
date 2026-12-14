@@ -21,7 +21,6 @@ import styles from "./NorthwesternSimulationFlow.module.css";
 type Props = {
   headingRef: RefObject<HTMLHeadingElement | null>;
   onContinueWithoutRules: () => void;
-  onContinueWithDefaults: (rules: HcrRulePayload[]) => void;
   autoSaved?: SavedRulesInfo;
   ruleSource: "saved" | "defaults";
   onUseSavedRules: () => void;
@@ -40,7 +39,7 @@ const fields = [
   { name: "f_max", label: "Fishing mortality (per year)", scale: 1 },
 ] as const;
 
-export type SavedRulesInfo = { updatedAt: string; species: { code: string; stage: string; name: string; changed: boolean }[] };
+export type SavedRulesInfo = { updatedAt: string; species: { code: string; stage: string; name: string }[] };
 
 const savedDate = (value: string) => new Date(value).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -60,8 +59,7 @@ function SavedRulesBanner({ saved, source, isDisabled, onUseSaved, onStartFromDe
         : <Button size="sm" variant="ghost" className={styles.savedRulesAction} isDisabled={isDisabled} onPress={onUseSaved}>Use saved</Button>}
     </span>
     <ul className={styles.savedRulesSpecies} aria-label={`Saved species: ${names}`}>
-      {saved.species.map(item => <li key={`${item.code}-${item.stage}`} data-changed={item.changed || undefined}
-        title={`${item.name}${item.stage ? ` (${item.stage})` : ""}${item.changed ? ": your values" : ": default values"}`}>
+      {saved.species.map(item => <li key={`${item.code}-${item.stage}`} title={`${item.name}${item.stage ? ` (${item.stage})` : ""}`}>
         {item.code}{item.stage ? <small>{item.stage}</small> : null}</li>)}
     </ul>
   </div>;
@@ -74,7 +72,7 @@ function SpeciesText({ name, code, stage, option = false }: { name: string; code
   </span>;
 }
 
-export default function HcrRulesStep({ headingRef, options, mode, onModeChange, configuration, configurationLoading, configurationError, retryConfiguration, onContinueWithoutRules, onContinueWithDefaults, autoSaved, ruleSource, onUseSavedRules, onStartFromDefaults }: Props) {
+export default function HcrRulesStep({ headingRef, options, mode, onModeChange, configuration, configurationLoading, configurationError, retryConfiguration, onContinueWithoutRules, autoSaved, ruleSource, onUseSavedRules, onStartFromDefaults }: Props) {
   const { control, setValue, trigger, formState: { errors, isSubmitting } } = useFormContext<SimulationFormValues>();
   const rules = useWatch({ control, name: "harvest_control_rules" }) ?? [];
   const [selected, setSelected] = useState<string | null>(null);
@@ -193,7 +191,10 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
       <div className={styles.changesBody}>
       {selectedRules.length === 0 ? <div className={styles.changesEmpty} role="status">
         <span className={styles.emptyGlyph} aria-hidden="true"><LuFish /></span>
-        <strong>No fish selected</strong><p>Select species above to include their harvest control rules.</p>
+        <strong>No fish selected</strong>
+        <p className={styles.changesHint}>{defaultRules
+          ? "Select a species to configure its harvest control rules, or continue with the default rule for every species shown on the right."
+          : "Select a species to configure its harvest control rules. Default rules are not available for every species, so they cannot all be applied at once."}</p>
       </div>
         : <ul ref={selectedSpeciesList} className={styles.changedList}>{selectedRules.map(rule => {
           const key = entryKey(rule);
@@ -212,7 +213,7 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
         })}</ul>}
       </div>
     </section> : <p className={styles.sidebarNote}>Choose a species to review its saved values. Edit a copy to make changes.</p>}
-    {mode === "custom" ? <p className={styles.sidebarNote}><FiInfo aria-hidden="true" /><span>Harvest control rules apply only to selected species. Rules you change are saved for your next simulation in this case.</span></p> : null}
+    {mode === "custom" ? <p className={styles.sidebarNote}><FiInfo aria-hidden="true" /><span>Rules you change are saved for your next simulation in this case.</span></p> : null}
     </aside>
     <div className={styles.editorColumn}>
       <div className={styles.hcrOverview}>
@@ -232,15 +233,6 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
       {configurationError ? <Button size="sm" variant="primary-outlined" onPress={retryConfiguration}>TRY AGAIN</Button> : null}
     </div> : null}
     {(mode === "custom" && selectedRules.length === 0) || (mode === "saved" && configuration && savedRules.length === 0) ? <div className={styles.statePanel} data-defaults>
-      <LuFish aria-hidden="true" />
-      <h3>No fish selected</h3>
-      {defaultRules ? <>
-        <p>Select a species to configure its harvest control rules, or use the default rule for every species shown below.</p>
-        <Button variant="primary-outlined" isDisabled={isSubmitting || datesMissing} onPress={() => onContinueWithDefaults(defaultRules)}>Continue with default HCR for all species</Button>
-      </> : <>
-        <p>Select a species to configure its harvest control rules. Default rules are not available for every species, so they cannot all be applied at once.</p>
-        <Button variant="primary-outlined" isDisabled={isSubmitting || datesMissing} onPress={onContinueWithoutRules}>Continue Without Harvest Control Rules</Button>
-      </>}
       <DefaultRulesTable options={options} />
     </div> : null}
     {(mode === "custom" && selectedRules.length > 0) || (mode === "saved" && configuration && savedRules.length > 0) ? <section className={styles.workspace} aria-label="Harvest control rule editor">

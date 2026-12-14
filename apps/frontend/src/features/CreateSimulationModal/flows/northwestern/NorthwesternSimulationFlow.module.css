@@ -33,7 +33,6 @@
   .savedRulesSpecies li { display: inline-flex; align-items: baseline; gap: 0.25rem; padding: 0.0625rem 0.375rem; border: var(--border-default); border-radius: var(--radius-sm); color: var(--color-text); font-size: var(--font-size-xs); line-height: 1.4; cursor: default; }
   .savedRulesSpecies small { color: var(--color-text-muted); font-size: 0.625rem; }
   .savedRules[data-source="defaults"] .savedRulesSpecies li { color: var(--color-text-muted); }
-  .savedRulesSpecies li[data-changed] { border-color: var(--color-primary); color: var(--color-primary-ink); }
   .savedRulesNote { display: flex; align-items: center; gap: var(--spacing-sm); margin: 0 0 var(--spacing-sm); color: var(--color-text-muted); font-size: var(--font-size-sm); }
   .savedRulesNote svg { flex-shrink: 0; width: var(--icon-size-sm); height: var(--icon-size-sm); color: var(--color-primary-ink); }
   .introductionHeader { min-width: 0; }
@@ -56,6 +55,7 @@
   .changesBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; margin-inline-end: calc(-1 * var(--spacing-smd)); margin-bottom: var(--spacing-sm); padding-inline-end: var(--spacing-xs); padding-bottom: var(--spacing-md); }
   .changesEmpty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-sm); height: 100%; padding: var(--spacing-lg); text-align: center; }
   .changesEmpty strong { color: var(--color-text); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+  .changesEmpty p.changesHint { max-width: 30ch; color: var(--color-text); font-size: var(--font-size-md); font-style: italic; font-synthesis: style; line-height: 1.45; }
   .changesEmpty p { max-width: 24ch; margin: 0; color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: var(--line-height-body); }
   .emptyGlyph { position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: var(--spacing-sm); border: var(--border-width) solid var(--color-hcr-glass-edge); border-radius: var(--radius-pill); background: var(--color-hcr-glass-highlight); color: var(--color-text-muted); }
   .emptyGlyph > svg { width: var(--icon-size-md); height: var(--icon-size-md); }
