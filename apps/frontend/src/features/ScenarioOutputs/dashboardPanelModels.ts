@@ -32,6 +32,17 @@ export type DashboardHeaderModel = {
   }>;
 };
 
+// Sub-annual view of biomass. Only set when the file has more than one record per
+// year; yearly-only models (CMSY++, MICE) leave it out and the panel shows years only.
+export type BiomassResolutionModel = {
+  years: number[];
+  // One entry per run, in run order; byYear[yearIndex][month - 1], null for a gap.
+  runs: Array<{ label: string; color: string; byYear: (number | null)[][] }>;
+  selectedYear: number;
+  onSelectYear: (year: number) => void;
+  valueSuffix: string;
+};
+
 export type BiomassPanelModel = {
   currentValue: number | null;
   currentValueLabel: string;
@@ -49,6 +60,9 @@ export type BiomassPanelModel = {
   selectedIndex: number;
   onSelectIndex: (index: number) => void;
   legendItems: InformationLegendItem[];
+  resolution?: BiomassResolutionModel;
+  // Today, as year and month (1-12): later records are forecasts. Draws the divider.
+  forecastFrom?: { year: number; month: number };
 };
 
 export type LandingsPanelModel = {

@@ -21,6 +21,16 @@ What changed and why. Link to the feature folder.
 
 ## 2026-12-14
 
+### Feature — Biomass by year, by month and as a heatmap
+
+The outputs dashboard's Biomass panel has a Yearly / Monthly / Heatmap switch, for
+one run and for a comparison (with a Difference heatmap). The yearly line has a band from each year's
+lowest to highest record, and a vertical line marks where forecasts begin (today). Monthly views appear only
+for monthly outputs. See
+[experiment-outputs CHANGELOG](features/experiment-outputs/CHANGELOG.md).
+
+> **Deploying this:** frontend only.
+
 ### Feature — Simulation setup asks before discarding changes
 
 Closing the simulation setup (X, Cancel, Escape or a click outside) with

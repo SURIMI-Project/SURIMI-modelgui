@@ -2,6 +2,59 @@
 
 Newest first.
 
+## 2026-12-14 — Biomass by year, by month and as a year × month heatmap
+
+**Status:** built on branch `feat/compare-monthly-yearly`, not committed.
+
+Asked by the user, 2026-12-14: show experiments and comparisons both monthly and
+yearly, starting with the Biomass chart of the outputs dashboard.
+
+- **Biomass panel** (`features/ScenarioOutputs/components/BiomassTrendPanel/`):
+  a Yearly / Monthly / Heatmap switch.
+  - Yearly: the existing annual-mean line; selecting a year moves the map and the year dock.
+  - Monthly: the twelve monthly means of the selected year, one line per run, with
+    a year stepper; the footer gives each run's yearly mean.
+  - Heatmap: years as rows, months as columns. One hue per run, light to dark, on a
+    scale shared by both runs; in a comparison a Difference view (second run minus
+    first) is tinted with the colour of the higher run and neutral at zero. Selecting
+    a cell opens that year's months.
+- **Reader** (`ScenarioOutputModal/netcdf/reader.engine.ts`): `series` also returns
+  `biomassMonthly`, the mean per calendar month, computed in one pass from the same
+  per-record values as the annual means. **Read from source:** no extra byte ranges
+  are read; a 2013–2050 run adds 445 numbers (about 3.5 KB) per run to the message.
+- **Forecast line** (asked by the project, 2026-12-14, after the demo dashboard's
+  biomass chart): records after today are forecasts. Yearly: a vertical line before
+  the current year, the past shaded and labelled Past / Forecast (the current year's
+  mean already holds forecast months). Monthly: the line before the current month in
+  the current year; later years are noted as all forecast. Heatmap: a dashed line
+  above the current year's row. `OutputsTrendChart` takes `forecastStartIndex`; the
+  demo's own historical/future split is unchanged.
+- **Band from the records we have:** the Yearly chart shades, for each run, the
+  lowest and highest single record of each year around the yearly mean (the reader's
+  `AnnualPoint` now has `min` and `max`; `OutputsTrendChart` series take `lower` and
+  `upper`). It shows the spread inside a year, not model uncertainty. **Verified**
+  2026-12-14 in Chrome on the comparison of two completed Northwestern Med runs.
+- **Not built, needs model output:** an uncertainty band. The demo's band is computed
+  from how much the line wiggles (`computeBandValues`), not from data. **Open
+  question:** the project wants min and max (and a third value, not named) from
+  the models; today's files have no run or percentile dimension (read from the
+  reader's dimension check), so the controller and output-creator teams must add them.
+- **Yearly-only data:** the switch appears only when a year has more than one record
+  (the Ecopath output is monthly). A yearly file, such as CMSY++ or MICE output,
+  keeps the yearly chart alone.
+- Maps stay yearly, as not asked for. **Read from source:** a yearly map already
+  reads each month's slice of that year; monthly playback over a 2013–2050 run
+  would mean 445 map frames instead of 38.
+- **Verified** 2026-12-14 in Chrome on localhost against the develop API: the sample
+  NetCDF (2013–2030) in all three views, a heatmap cell opening that year's months,
+  the stepper, the map following the year; the comparison of two completed
+  Northwestern Med runs with both run heatmaps and Difference. No console errors.
+  `tsc -b`, ESLint and `npm run build` pass.
+- **Not verified:** Aegean Sea and Anchovy Bay outputs; a yearly-only file (none
+  is available in this dashboard).
+
+---
+
 ## 2026-11-16 — Download links last 1 hour
 
 **Status:** built. Ruff, format, mypy strict clean; **288 tests pass, all integration tests included** (PostgreSQL 17 in Docker), 2026-11-16.

@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import InformationLegendsPopover from "../InformationLegends/InformationLegendsPopover";
 import LandingsStackedBarChart from "../LandingsStackedBarChart/LandingsStackedBarChart";
 import OutputsMapPanel from "../OutputsMapPanel/OutputsMapPanel";
-import OutputsTrendPanel from "../OutputsTrendPanel/OutputsTrendPanel";
+import BiomassTrendPanel from "../BiomassTrendPanel/BiomassTrendPanel";
 import { type MapBiomassAndLandingsPanelModel } from "../../dashboardPanelModels";
 import {
   SCENARIO_COMPARE_COLORS,
@@ -92,13 +92,9 @@ const MapBiomassAndLandingsPanel = ({
             exit={{ opacity: 0, x: -18, filter: "blur(6px)" }}
             transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
-            <OutputsTrendPanel
+            <BiomassTrendPanel
               className={styles.primaryChartPanel}
-              title="Biomass"
-              subtitle="Stock biomass over time"
-              metricLabel="Biomass"
-              currentValue={biomass.currentValue}
-              currentValueLabel={biomass.currentValueLabel}
+              model={biomass}
               headerAside={
                 <InformationLegendsPopover
                   items={biomass.legendItems}
@@ -106,19 +102,6 @@ const MapBiomassAndLandingsPanel = ({
                   legendsTitle="Information Legends"
                 />
               }
-              selectionCopy={biomass.selectionCopy}
-              labels={biomass.labels}
-              isRecorded={biomass.isRecorded}
-              statusMessage={biomass.statusMessage}
-              historicalLabels={biomass.historicalLabels}
-              historicalValues={biomass.historicalValues}
-              simulatedHistoricalValues={biomass.simulatedHistoricalValues}
-              futureLabels={biomass.futureLabels}
-              futureValues={biomass.futureValues}
-              series={biomass.series}
-              lineColor={biomass.lineColor}
-              selectedIndex={biomass.selectedIndex}
-              onSelectIndex={biomass.onSelectIndex}
             />
           </motion.div>
         ) : (

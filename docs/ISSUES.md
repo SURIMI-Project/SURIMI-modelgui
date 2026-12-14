@@ -435,6 +435,18 @@ All seen in runs `89c1e2a4…` (to 2014) and `99c1e2a4…` (to 2030, 205 months)
 these ([features/experiment-outputs](features/experiment-outputs/README.md)).
 Owner: output creator and model teams.
 
+### Outputs have no min and max for the biomass band
+
+**Severity:** Medium — the outputs dashboard cannot show the uncertainty band the project asked for.
+**Evidence:** Read from source 2026-12-14: the NetCDF reader accepts series with only `time`, `species`, `fleet` and `market` dimensions, so a file carries one value per time step and species, with no runs or percentiles. The demo dashboard's band is computed from the line itself (`computeBandValues`), not from data.
+**Owner:** controller and output-creator teams; then this repo.
+
+The project asked (2026-12-14) for the biomass chart to show min and max around the
+line, plus a third value that is not named yet. The models must provide them, either
+as their own variables or as every MSE run so the GUI can compute min, max and mean.
+
+**Next action:** ask the output-creator team which form they can provide, and name the third value.
+
 ### Prices and sales values contain infinities and extreme outliers
 
 **Severity:** High — charts would show nonsense

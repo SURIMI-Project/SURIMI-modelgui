@@ -9,7 +9,7 @@ import { readChartTheme } from "../../../styles/chartTheme";
 import type { ScenarioOutputsViewProps } from "../../ScenarioOutputs/ScenarioOutputsView";
 import type { DashboardHeaderModel, MapBiomassAndLandingsPanelModel, MapPanelModel, MarketIndicatorsPanelModel, MarketTrendPanelModel } from "../../ScenarioOutputs/dashboardPanelModels";
 import type { HeatPoint, ScenarioOutputMetric } from "../../ScenarioOutputs/types";
-import type { AnnualPoint, FileMetadata, OutputGrid, OutputSource, SpeciesSeries } from "./types";
+import type { AnnualPoint, FileMetadata, MonthlyPoint, OutputGrid, OutputSource, SpeciesSeries } from "./types";
 import styles from "../ScenarioOutputModal.module.css";
 
 type Reader = ReturnType<typeof useNetcdfReader>;
@@ -60,6 +60,19 @@ function gridPoints(grid: OutputGrid | undefined, metadata: FileMetadata | null 
 const currentValue = (points: AnnualPoint[] | undefined, year: number) => points?.find(point => point.year === year)?.value ?? null;
 const formatValue = (value: number | null) => value === null ? "—" : value.toLocaleString("en", { maximumFractionDigits: 2 });
 const annualValues = (points: AnnualPoint[] | undefined, years: number[]) => years.map(year => currentValue(points, year));
+// Rows of twelve monthly means per year, gaps as null. Built once per series result.
+function monthGrid(points: MonthlyPoint[] | undefined, years: number[]) {
+  const rows = years.map(() => Array.from({ length: 12 }, (): number | null => null));
+  const row = new Map(years.map((year, index) => [year, index]));
+  points?.forEach(point => { const index = row.get(point.year); if (index !== undefined) rows[index][point.month - 1] = point.value; });
+  return rows;
+}
+// More than one record in some year means the file is sub-annual (the Ecopath output
+// is monthly); CMSY++ and MICE outputs are yearly and keep the yearly view only.
+const isSubAnnual = (dates: string[]) => {
+  const perYear = new Map<string, number>();
+  return dates.some(date => { const year = date.slice(0, 4); const count = (perYear.get(year) ?? 0) + 1; perYear.set(year, count); return count > 1; });
+};
 
 // Adapter only: file selections and decoded data feed the existing dashboard models.
 function LoadedDashboard({ sources, primary, comparison, metadata, onClose, renderDashboard }: {
@@ -74,6 +87,8 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
   const [wheel, setWheel] = useState(false);
   const [presented, setPresented] = useState(false);
   const theme = readChartTheme();
+  // Records after today are model forecasts; the biomass charts mark the boundary.
+  const [today] = useState(() => new Date());
   const displaySpecies = metadata.species.map(entry => {
     const match = names.data?.species.find(species => species.species_code === entry.code && species.life_stage === entry.stage);
     return { ...entry, label: `${match?.species_name ?? entry.code}${entry.stage ? ` · ${entry.stage}` : ""}${match?.species_name ? ` (${entry.code})` : ""}`, group: match?.functional_group ?? "unmapped", groupName: match?.functional_group_name ?? match?.functional_group ?? "Unmapped entries" };
@@ -107,7 +122,7 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
   const comparisonPoints = gridPoints(secondGrid.result?.data, otherMetadata, selected?.code ?? "");
   const values = [...points, ...comparisonPoints].map(point => point.value);
   const domain = values.length ? { min: Math.min(...values), max: Math.max(...values) } : { min: 0, max: 1 };
-  const chartSeries = (key: keyof SpeciesSeries) => [{ label: sources[0].name, values: annualValues(first?.data?.[key], years), color: theme.series ?? "" }, ...(sources[1] ? [{ label: sources[1].name, values: annualValues(second?.data?.[key], years), color: theme.comparison ?? "" }] : [])];
+  const chartSeries = (key: Exclude<keyof SpeciesSeries, "biomassMonthly">) => [{ label: sources[0].name, values: annualValues(first?.data?.[key], years), color: theme.series ?? "" }, ...(sources[1] ? [{ label: sources[1].name, values: annualValues(second?.data?.[key], years), color: theme.comparison ?? "" }] : [])];
   const seriesStatus = first?.error ?? second?.error ?? (!first || (comparison && !second) ? "Reading selected species…" : undefined);
   const mapModel = (index: number, file: FileMetadata, grid: ReturnType<typeof useGrid>, cells: HeatPoint[]): MapPanelModel => ({
     runLabel: sources[index].name,
@@ -118,6 +133,9 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
     valueDomain: domain, isLoading: !grid.result, error: grid.result?.error, onRetry: grid.retry,
   });
   const labels = years.map(String);
+  const subAnnual = useMemo(() => isSubAnnual(commonDates ?? metadata.dates), [commonDates, metadata]);
+  const firstMonths = useMemo(() => monthGrid(first?.data?.biomassMonthly, years), [first, years]);
+  const secondMonths = useMemo(() => monthGrid(second?.data?.biomassMonthly, years), [second, years]);
   const marketModel = (key: "sales" | "unitValue"): MarketTrendPanelModel => ({
     currentValue: currentValue(first?.data?.[key], selectedYear),
     currentValueLabel: `${formatValue(currentValue(first?.data?.[key], selectedYear))} ${key === "sales" ? "t" : "EUR/t"}`,
@@ -142,10 +160,20 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
     comparisonMap: otherMetadata ? mapModel(1, otherMetadata, secondGrid, comparisonPoints) : undefined,
     biomass: {
       currentValue: currentValue(first?.data?.biomass, selectedYear), currentValueLabel: `${formatValue(currentValue(first?.data?.biomass, selectedYear))} t`,
-      labels, series: chartSeries("biomass"), isRecorded: true, statusMessage: seriesStatus,
-      selectionCopy: `Selected year biomass: ${formatValue(currentValue(first?.data?.biomass, selectedYear))} tonnes. Mean of recorded snapshots; partial years use available records.`,
+      // Band: the lowest and highest single record of each year around the yearly mean.
+      labels, series: chartSeries("biomass").map((entry, index) => {
+        const points = (index ? second : first)?.data?.biomass;
+        return { ...entry, lower: years.map(year => points?.find(point => point.year === year)?.min ?? null), upper: years.map(year => points?.find(point => point.year === year)?.max ?? null) };
+      }), isRecorded: true, statusMessage: seriesStatus,
+      selectionCopy: `Selected year biomass: ${formatValue(currentValue(first?.data?.biomass, selectedYear))} tonnes, ranging ${formatValue(first?.data?.biomass.find(point => point.year === selectedYear)?.min ?? null)}–${formatValue(first?.data?.biomass.find(point => point.year === selectedYear)?.max ?? null)} t within the year (shaded band). Mean of recorded snapshots; partial years use available records.`,
       lineColor: theme.series ?? "", selectedIndex, onSelectIndex: selectIndex,
-      legendItems: sources.map((source, index) => ({ label: source.name, description: "Annual mean of recorded stock biomass, in tonnes. Comparisons use common time records. Missing values remain gaps.", marker: "line", color: (index ? theme.comparison : theme.series) ?? "" })),
+      legendItems: sources.map((source, index) => ({ label: source.name, description: "Line: annual mean of recorded stock biomass, in tonnes. Band: the lowest and highest record in that year. Comparisons use common time records. Missing values remain gaps.", marker: "line", color: (index ? theme.comparison : theme.series) ?? "" })),
+      forecastFrom: { year: today.getFullYear(), month: today.getMonth() + 1 },
+      resolution: subAnnual && first?.data ? {
+        years, selectedYear, onSelectYear: selectYear, valueSuffix: " t",
+        runs: [{ label: sources[0].name, color: theme.series ?? "", byYear: firstMonths },
+          ...(sources[1] && second?.data ? [{ label: sources[1].name, color: theme.comparison ?? "", byYear: secondMonths }] : [])],
+      } : undefined,
     },
     landings: {
       runLabel: sources[0].name, labels,

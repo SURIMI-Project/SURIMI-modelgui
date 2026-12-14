@@ -1,0 +1,31 @@
+@layer components {
+  .body { display: flex; flex-direction: column; gap: var(--spacing-sm); height: 100%; min-height: 0; }
+  .view { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm); flex-wrap: wrap; }
+  .segmented { display: inline-flex; gap: 2px; padding: 2px; border: var(--border-default); border-radius: var(--radius-md); background: var(--color-surface); }
+  .segment { display: inline-flex; align-items: center; gap: var(--spacing-xs); padding: var(--spacing-xs) var(--spacing-smd); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-muted); font: inherit; font-size: var(--font-size-xs); font-weight: var(--font-weight-medium); cursor: pointer; }
+  .segment:hover { color: var(--color-text); background: var(--color-surface-hover); }
+  .segment[aria-checked="true"] { background: var(--color-selected); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-primary); }
+  .segment:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+  .swatch { width: var(--spacing-sm); height: var(--spacing-sm); border-radius: var(--radius-pill); }
+  .stepper { display: inline-flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-sm); }
+  .stepper button { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; border: var(--border-default); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-text); cursor: pointer; }
+  .stepper button:disabled { opacity: 0.4; cursor: default; }
+  .stepper strong { min-width: 3rem; text-align: center; font-variant-numeric: tabular-nums; }
+
+  .heatmap { display: flex; flex-direction: column; gap: var(--spacing-xs); height: 100%; min-height: var(--report-trend-height); }
+  .heatHeader { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-sm); flex-wrap: wrap; }
+  .readout { margin: 0; color: var(--color-text); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+  .heatGrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 2.5rem repeat(12, minmax(0, 1fr)); grid-template-rows: auto repeat(var(--heat-rows), minmax(3px, 1fr)); gap: 1px; }
+  .monthLabel { text-align: center; color: var(--color-text-muted); font-size: var(--font-size-xs); }
+  .heatRow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: 1px; border-radius: 2px; }
+  .heatRow[data-selected] { outline: 2px solid var(--color-text); outline-offset: 0; z-index: 1; }
+  .heatRow[data-forecast-start] { border-top: 2px dashed var(--color-text-muted); padding-top: 1px; }
+  .yearLabel { color: var(--color-text-muted); font-size: var(--font-size-xs); line-height: 1; align-self: center; font-variant-numeric: tabular-nums; }
+  .heatRow[data-selected] .yearLabel { color: var(--color-text); font-weight: var(--font-weight-semibold); }
+  .cell { min-height: 3px; border-radius: 1px; cursor: pointer; }
+  .cell:hover { outline: 2px solid var(--color-text); outline-offset: -1px; }
+  .cell[data-empty] { background: repeating-linear-gradient(135deg, var(--color-border) 0 1px, transparent 1px 4px); }
+  .scale { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--spacing-sm); color: var(--color-text-muted); font-size: var(--font-size-xs); font-variant-numeric: tabular-nums; }
+  .scaleBar { height: 6px; border-radius: var(--radius-pill); border: var(--border-default); }
+}
