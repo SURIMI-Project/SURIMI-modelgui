@@ -19,6 +19,19 @@ What changed and why. Link to the feature folder.
 
 ---
 
+## 2026-12-14
+
+### Feature — Simulation setup asks before discarding changes
+
+Closing the simulation setup (X, Cancel, Escape or a click outside) with
+unsaved changes now asks "Discard your changes?"; reloading the page shows the
+browser's leave-page warning. A click outside closes setup without reaching
+the page underneath. Fixes: closing setup with X no longer crashes; only
+species whose HCR values differ from the defaults are saved for next time.
+See `apps/frontend/src/features/CreateSimulationModal/README.md`.
+
+> **Deploying this:** frontend only; nothing to configure.
+
 ## 2026-12-12
 
 ### Feature — HCR step and run duration: defaults, TAC, end years

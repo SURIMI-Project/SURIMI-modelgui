@@ -29,10 +29,12 @@ type Props = {
   // The user's automatically saved rules for this scenario, and how to save them.
   savedRules?: HcrConfiguration;
   onSaveRules?: (rules: HcrRulePayload[]) => Promise<void>;
+  // Reports unsaved changes, so closing can ask before discarding them.
+  onDirtyChange?: (dirty: boolean) => void;
 };
 type Screen = "hcr" | "settings" | "climate" | "review";
 const headings: Record<Screen, string> = { hcr: "Harvest control input", settings: "Until which year would you like to run your simulation?", climate: climateHeading, review: "Review your simulation" };
-export default function ScenarioSimulationFlow({ caseLabel, options: latestOptions, onCreate, onClose, onComplete, savedRules, onSaveRules }: Props) {
+export default function ScenarioSimulationFlow({ caseLabel, options: latestOptions, onCreate, onClose, onComplete, savedRules, onSaveRules, onDirtyChange }: Props) {
   // Keep the opened form stable when the query refetches; submission validates
   // against the service's current options again without resetting the draft.
   // The automatically saved rules are offered by the banner, not the named list.
@@ -78,6 +80,17 @@ export default function ScenarioSimulationFlow({ caseLabel, options: latestOptio
   const willSaveRules = Boolean(onSaveRules) && mode === "custom" && draftRules.length > 0 && hasModifiedRules(options, draftRules as HcrRulePayload[]);
   const datesAvailable = Boolean(options.start_date_time && options.maximum_end_date_time);
   const canSubmit = datesAvailable && savedReady;
+  // Unsaved changes: any edited value, or a step past the first.
+  const dirty = form.formState.isDirty || screen !== firstStep;
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  // Reloading or leaving the page with unsaved changes asks the browser to confirm.
+  useEffect(() => {
+    if (!dirty || submitting) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, submitting]);
   const selectedRuleCount = mode === "saved" ? configuration.data?.rules.length ?? 0 : draftValues.harvest_control_rules?.length ?? 0;
   const blockedReason = transitioning ? "Moving between steps…" : submitting ? "Your simulation is being submitted."
     : !datesAvailable ? "Simulation date limits are unavailable. Try reopening the setup."

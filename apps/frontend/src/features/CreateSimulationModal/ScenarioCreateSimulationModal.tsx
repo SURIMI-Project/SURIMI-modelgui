@@ -10,6 +10,7 @@ import { useHcrConfiguration } from "../../serverState/hcrConfigurations/useHcrC
 import { useSaveHcrConfiguration } from "../../serverState/hcrConfigurations/useSaveHcrConfiguration";
 import { useCreateExperiment } from "../../serverState/experiments/useCreateExperiment";
 import Button from "../../components/ui/Button/Button";
+import Modal from "../../components/ui/Modal/Modal";
 import ScenarioSimulationFlow from "./flows/ScenarioSimulationFlow";
 import styles from "./CreateSimulationModal.module.css";
 
@@ -50,11 +51,16 @@ export default function ScenarioCreateSimulationModal({ scenarioName, caseLabel,
     : connectionError ? "Could not connect to the simulation service. Check your connection and try again."
     : "Required setup data could not be loaded. Please try again.";
   const create = useCreateExperiment(scenarioName);
-  return <CreateSimulationModal isOpen={isOpen} onClose={onClose} isSubmitting={create.isPending} title={`${caseLabel} · Set up scenario`}>
-    {readyOptions ? <ScenarioSimulationFlow caseLabel={caseLabel} options={readyOptions} onClose={onClose}
+  // Closing with unsaved changes asks first; a created simulation closes directly.
+  const [dirty, setDirty] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const requestClose = () => { if (dirty) setConfirmingClose(true); else onClose(); };
+  const discardAndClose = () => { setConfirmingClose(false); setDirty(false); onClose(); };
+  return <><CreateSimulationModal isOpen={isOpen} onClose={requestClose} isSubmitting={create.isPending} title={`${caseLabel} · Set up scenario`}>
+    {readyOptions ? <ScenarioSimulationFlow caseLabel={caseLabel} options={readyOptions} onClose={requestClose} onDirtyChange={setDirty}
       savedRules={saved.data && savedSummary && saved.data.id === savedSummary.id ? saved.data : undefined}
       onSaveRules={rules => saveRules.mutateAsync({ id: savedSummary?.id, payload: { name: SAVED_RULES_NAME, rules } }).then(() => undefined)}
-      onCreate={payload => create.mutateAsync(payload)} onComplete={experiment => { onComplete?.(experiment); onClose(); }} />
+      onCreate={payload => create.mutateAsync(payload)} onComplete={experiment => { onComplete?.(experiment); setDirty(false); onClose(); }} />
       : <div className={styles.root}>
         <div className={styles.setupState} aria-busy={setupFetching}>
           <div className={styles.setupStateContent} role={setupError ? "alert" : "status"}>
@@ -76,5 +82,12 @@ export default function ScenarioCreateSimulationModal({ scenarioName, caseLabel,
           }}>{setupFetching ? "RETRYING…" : "TRY AGAIN"}</Button> : null}
         </footer>
       </div>}
-  </CreateSimulationModal>;
+  </CreateSimulationModal>
+  <Modal opened={isOpen && confirmingClose} onClose={() => setConfirmingClose(false)} title="Discard your changes?" size="28rem" zIndex={6000} withCloseButton={false}>
+    <p className={styles.confirmText}>Your simulation setup has unsaved changes. If you close it now, they will be lost.</p>
+    <div className={styles.confirmActions}>
+      <Button variant="primary-outlined" autoFocus onPress={() => setConfirmingClose(false)}>KEEP EDITING</Button>
+      <Button onPress={discardAndClose}>DISCARD CHANGES</Button>
+    </div>
+  </Modal></>;
 }
