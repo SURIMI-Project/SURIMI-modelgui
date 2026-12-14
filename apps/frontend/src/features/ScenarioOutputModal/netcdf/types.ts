@@ -18,8 +18,7 @@ export type FileMetadata = {
   lat: number[];
   lon: number[];
 };
-// min and max: the lowest and highest single record in the year (null when none).
-export type AnnualPoint = { year: number; samples: number; value: number | null; min: number | null; max: number | null };
+export type AnnualPoint = { year: number; samples: number; value: number | null };
 // Mean of the records in one calendar month (month 1-12). Files with one record
 // per year (CMSY++, MICE) give one point per year, so the dashboard hides monthly views.
 export type MonthlyPoint = { year: number; month: number; samples: number; value: number | null };

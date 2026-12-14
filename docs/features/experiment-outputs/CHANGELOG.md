@@ -29,11 +29,14 @@ yearly, starting with the Biomass chart of the outputs dashboard.
   the current year; later years are noted as all forecast. Heatmap: a dashed line
   above the current year's row. `OutputsTrendChart` takes `forecastStartIndex`; the
   demo's own historical/future split is unchanged.
-- **Band from the records we have:** the Yearly chart shades, for each run, the
-  lowest and highest single record of each year around the yearly mean (the reader's
-  `AnnualPoint` now has `min` and `max`; `OutputsTrendChart` series take `lower` and
-  `upper`). It shows the spread inside a year, not model uncertainty. **Verified**
-  2026-12-14 in Chrome on the comparison of two completed Northwestern Med runs.
+- **Band, as on the demo dashboard** (asked by the user, 2026-12-14): the Yearly
+  chart uses the demo's formula (`computeBandValues`: how far the values sit from a
+  twice-smoothed curve, plus the local slope, at least 6% of the value range), drawn
+  around the real yearly means, which are not smoothed (the demo smooths its line).
+  Series opt in with `estimatedBand`. It is a visual estimate, not a model confidence
+  interval; the legend says so. The demo's dots are generated
+  (`buildSimulatedHistoricalSeries`) and have no counterpart in the outputs, so none
+  are drawn. **Verified** 2026-12-14 in Chrome on the sample NetCDF.
 - **Not built, needs model output:** an uncertainty band. The demo's band is computed
   from how much the line wiggles (`computeBandValues`), not from data. **Open
   question:** the project wants min and max (and a third value, not named) from

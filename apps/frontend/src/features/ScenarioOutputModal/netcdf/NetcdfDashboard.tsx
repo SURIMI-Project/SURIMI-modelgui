@@ -160,14 +160,11 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
     comparisonMap: otherMetadata ? mapModel(1, otherMetadata, secondGrid, comparisonPoints) : undefined,
     biomass: {
       currentValue: currentValue(first?.data?.biomass, selectedYear), currentValueLabel: `${formatValue(currentValue(first?.data?.biomass, selectedYear))} t`,
-      // Band: the lowest and highest single record of each year around the yearly mean.
-      labels, series: chartSeries("biomass").map((entry, index) => {
-        const points = (index ? second : first)?.data?.biomass;
-        return { ...entry, lower: years.map(year => points?.find(point => point.year === year)?.min ?? null), upper: years.map(year => points?.find(point => point.year === year)?.max ?? null) };
-      }), isRecorded: true, statusMessage: seriesStatus,
-      selectionCopy: `Selected year biomass: ${formatValue(currentValue(first?.data?.biomass, selectedYear))} tonnes, ranging ${formatValue(first?.data?.biomass.find(point => point.year === selectedYear)?.min ?? null)}–${formatValue(first?.data?.biomass.find(point => point.year === selectedYear)?.max ?? null)} t within the year (shaded band). Mean of recorded snapshots; partial years use available records.`,
+      // Band as on the demo dashboard (asked 2026-12-14), around the real yearly means.
+      labels, series: chartSeries("biomass").map(entry => ({ ...entry, estimatedBand: true })), isRecorded: true, statusMessage: seriesStatus,
+      selectionCopy: `Selected year biomass: ${formatValue(currentValue(first?.data?.biomass, selectedYear))} tonnes. Mean of recorded snapshots; partial years use available records.`,
       lineColor: theme.series ?? "", selectedIndex, onSelectIndex: selectIndex,
-      legendItems: sources.map((source, index) => ({ label: source.name, description: "Line: annual mean of recorded stock biomass, in tonnes. Band: the lowest and highest record in that year. Comparisons use common time records. Missing values remain gaps.", marker: "line", color: (index ? theme.comparison : theme.series) ?? "" })),
+      legendItems: sources.map((source, index) => ({ label: source.name, description: "Line: annual mean of recorded stock biomass, in tonnes. Band: estimated from how much the yearly values vary around a smoothed trend, as on the demo dashboard; not a model confidence interval. Comparisons use common time records. Missing values remain gaps.", marker: "line", color: (index ? theme.comparison : theme.series) ?? "" })),
       forecastFrom: { year: today.getFullYear(), month: today.getMonth() + 1 },
       resolution: subAnnual && first?.data ? {
         years, selectedYear, onSelectYear: selectYear, valueSuffix: " t",

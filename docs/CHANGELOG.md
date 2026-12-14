@@ -24,8 +24,8 @@ What changed and why. Link to the feature folder.
 ### Feature — Biomass by year, by month and as a heatmap
 
 The outputs dashboard's Biomass panel has a Yearly / Monthly / Heatmap switch, for
-one run and for a comparison (with a Difference heatmap). The yearly line has a band from each year's
-lowest to highest record, and a vertical line marks where forecasts begin (today). Monthly views appear only
+one run and for a comparison (with a Difference heatmap). The yearly line has a band computed as on the demo
+dashboard, and a vertical line marks where forecasts begin (today). Monthly views appear only
 for monthly outputs. See
 [experiment-outputs CHANGELOG](features/experiment-outputs/CHANGELOG.md).
 

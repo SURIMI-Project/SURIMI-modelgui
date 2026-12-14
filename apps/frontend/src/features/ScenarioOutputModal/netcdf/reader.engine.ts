@@ -241,8 +241,7 @@ function annual(values: (number | null)[] | null, average = false, dates?: strin
   const allowed = dates ? new Set(dates) : null;
   return metadata.years.filter(year => !allowed || metadata.dates.some(date => allowed.has(date) && Number(date.slice(0, 4)) === year)).map(year => {
     const available = values.filter((value, index): value is number => Number(metadata.dates[index].slice(0, 4)) === year && (!allowed || allowed.has(metadata.dates[index])) && value !== null);
-    return { year, samples: available.length, value: available.length ? available.reduce((sum, value) => sum + value, 0) / (average ? available.length : 1) : null,
-      min: available.length ? Math.min(...available) : null, max: available.length ? Math.max(...available) : null };
+    return { year, samples: available.length, value: available.length ? available.reduce((sum, value) => sum + value, 0) / (average ? available.length : 1) : null };
   });
 }
 // Monthly means come from the same per-record values as the annual ones: no extra
@@ -279,7 +278,7 @@ async function series(species: number, dates?: string[]) {
   const landings = catches && discards ? catches.map((value, index) => value !== null && discards[index] !== null ? value - discards[index]! : null) : null;
   const result: SpeciesSeries = {
     biomass: annual(biomass, true, dates), biomassMonthly: monthly(biomass, dates), catches: annual(catches, false, dates), discards: annual(discards, false, dates), landings: annual(landings, false, dates), sales,
-    unitValue: sales.map(point => ({ ...point, min: null, max: null, value: point.value !== null && point.value > 0 && revenue.find(item => item.year === point.year)?.value != null ? revenue.find(item => item.year === point.year)!.value! / point.value : null })),
+    unitValue: sales.map(point => ({ ...point, value: point.value !== null && point.value > 0 && revenue.find(item => item.year === point.year)?.value != null ? revenue.find(item => item.year === point.year)!.value! / point.value : null })),
   };
   seriesCache.set(key, result);
   if (seriesCache.size > 8) seriesCache.delete(seriesCache.keys().next().value!);
