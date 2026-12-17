@@ -14,7 +14,8 @@ import { FiChevronDown } from "react-icons/fi";
 import Popover from "../Popover/Popover";
 import field from "../../../styles/aria/field/Field.module.css";
 import styles from "../../../styles/aria/select/Select.module.css";
-export type SelectOption = { value: string; label: string };
+// textValue: what search matches, when it should cover more than the label.
+export type SelectOption = { value: string; label: string; textValue?: string };
 type Props = Omit<AriaSelectProps<SelectOption>, "children"> & {
   label: string;
   options: readonly SelectOption[];

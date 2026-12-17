@@ -10,8 +10,16 @@
 - `scenarioWorldConfig.creationEnabled` controls setup availability on details and runs pages.
 - Setup availability is controlled per case in `scenarioWorldConfig`; backend scenario availability still controls access.
 - Show and allow new rules only for entries with `hcr_eligible: true`. Every case starts on the HCR step. When no eligible entries exist, replace the selector with an explanatory message, omit the editor and offer Continue Without Harvest Control Rules; Next stays disabled with an explanatory hover/focus tooltip. Always retain the climate step; if the backend supplies no choices, show an explanatory message and allow Next without a selection.
-- Live local options checked on 2026-11-18: Northwestern has 6 eligible HCR entries and 3 RCP choices; Aegean has no eligible HCR entries and no climate choices; Anchovy Bay has no eligible HCR entries but has 3 RCP choices. Both newly enabled cases have 2013–2050 date limits. Aegean and Anchovy therefore retain an explanatory HCR first step without editable rules. No experiment was submitted during this verification.
-- Aegean remains based on the current species contract. Functional-group-targeted HCR creation is not implemented or inferred.
+- Setup enabled: Northwestern, Aegean (2026-12-07). Anchovy Bay disabled.
+- Develop options checked on 2026-12-07: Northwestern has 92 species entries, 6 eligible, 3 RCP choices. Aegean has 7 entries, all `kind: functional_group` and eligible, with 50 member species, controller defaults and 3 RCP choices. Both have 2013–2050 date limits.
+
+## Functional groups (Aegean)
+
+- A `functional_group` entry is a contract entry (ADR 0029): its code (`DF2`) is the `species_code` sent in rules. Members are display data only; they are never sent.
+- Schemas parse `kind` and `members` on experiment options and saved configuration rules. Deprecated `functional_group` / `functional_group_name` are parsed but not used.
+- Wording switches to "functional group(s)" when every eligible entry is a group (`entryTerms` in `flows/northwestern/form.ts`); otherwise "species".
+- Chooser and selected rows show `code · N species`. Custom-mode search also matches member names, codes and scientific names (`textValue`). The editor header lists the members. Review shows `code · Functional group · N species`.
+- Aegean outputs are unchanged: simulations are not yet confirmed end to end by the controller team (2026-12-07).
 
 ## Northwestern inputs
 

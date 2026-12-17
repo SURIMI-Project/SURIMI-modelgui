@@ -29,6 +29,14 @@ export const hcrConfigurationPayloadSchema = z.strictObject({
   name: z.string().trim().min(1).max(100),
   rules: hcrRulesPayloadSchema.default([]),
 });
+// ADR 0029: a functional_group entry's code is what the controller receives; its species are in members.
+export const entryKindSchema = z.enum(["species", "functional_group"]);
+export const memberSpeciesSchema = z.object({
+  species_code: z.string(), species_name: z.string().nullable(), scientific_name: z.string().nullable(),
+  name_in_source: z.string().nullable(), cmsy_group: z.string().nullable(), cmsy_stock_id: z.string().nullable(),
+});
+export type EntryKind = z.output<typeof entryKindSchema>;
+export type MemberSpecies = z.output<typeof memberSpeciesSchema>;
 const dateTime = z.string().datetime({ offset: true });
 export const hcrConfigurationSummarySchema = z.object({
   id: z.uuid(), name: z.string(), rule_count: z.number().int().nonnegative(), updated_at: dateTime,
@@ -40,6 +48,7 @@ export const hcrConfigurationSchema = z.object({
     species_code: z.string(), life_stage: z.string(), biomass_limit_kg: z.number(),
     biomass_base_kg: z.number(), f_max: z.number(), eligible: z.boolean(),
     species_name: z.string().nullable(), functional_group: z.string().nullable(),
+    kind: entryKindSchema, members: z.array(memberSpeciesSchema),
   })),
   created_at: dateTime, updated_at: dateTime,
 });

@@ -44,7 +44,7 @@ function ComboBoxMenu({ renderOption }: Pick<Props, "renderOption">) {
   return <Popover className={`${styles.popover} ${styles.comboPopover}`}>
     <ListBox<SelectOption> className={styles.list}
       renderEmptyState={() => <span className={styles.option}>No matching options</span>}>
-      {(item) => <ListBoxItem id={item.value} textValue={item.label} className={styles.option}>
+      {(item) => <ListBoxItem id={item.value} textValue={item.textValue ?? item.label} className={styles.option}>
         {renderOption ? renderOption(item) : item.label}
       </ListBoxItem>}
     </ListBox>

@@ -5,7 +5,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import Input from "../../../../components/ui/Input/Input";
 import type { ExperimentOptions } from "../../../../network/services/scenarios/scenarioSchemas";
 import type { HcrConfiguration, HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
-import { getRunDurations, type SimulationFormValues, type HcrMode } from "./form";
+import { entryTerms, getRunDurations, groupSummary, type SimulationFormValues, type HcrMode } from "./form";
 import { getInitialRule, sameHcrValues } from "./initialRules";
 import { formatHcrValue } from "../../components/HarvestControlInputs/format";
 import { speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
@@ -27,7 +27,7 @@ function RuleReview({ rule, options }: { rule: HcrRulePayload; options: Experime
   const changed = changedFields.length > 0;
   return <tr className={styles.reviewRule} data-adjusted={changed || undefined}>
     <th scope="row">
-      <div className={styles.reviewRuleIdentity}><LuFish aria-hidden="true" /><strong>{species?.species_name ?? rule.species_code}</strong><span>{rule.species_code}{rule.life_stage ? ` · ${rule.life_stage}` : ""}</span></div>
+      <div className={styles.reviewRuleIdentity}><LuFish aria-hidden="true" /><strong>{species?.species_name ?? rule.species_code}</strong><span>{rule.species_code}{groupSummary(species) ? ` · ${groupSummary(species)}` : rule.life_stage ? ` · ${rule.life_stage}` : ""}</span></div>
       {changed ? <span className={styles.reviewRuleStatus}><FiSliders aria-hidden="true" />Adjusted values</span> : null}
     </th>
     {changed ? ruleFields.map(({ key: field, scale }) => {
@@ -49,6 +49,7 @@ export default function ReviewStep({ caseLabel, options, mode, configuration, wi
   const formRules = useWatch({ control, name: "harvest_control_rules" }) ?? [];
   const rules = mode === "saved" ? configuration?.rules ?? [] : mode === "custom" ? formRules : [];
   const ruleCount = rules.length;
+  const terms = entryTerms(options.species.filter(species => species.hcr_eligible));
   const isAdjusted = (rule: HcrRulePayload) => !sameHcrValues(rule,
     getInitialRule(options, speciesEntryKey(rule.species_code, rule.life_stage ?? "")));
   const reviewedRules = [...rules.filter(isAdjusted), ...rules.filter(rule => !isAdjusted(rule))];
@@ -65,17 +66,17 @@ export default function ReviewStep({ caseLabel, options, mode, configuration, wi
         {mode === "saved" && ruleCount > 0 ? <p className={styles.note}>{configuration?.name}</p> : null}
         {willSaveRules ? <p className={styles.savedRulesNote}><FiBookmark aria-hidden="true" />These rules will be saved for your next simulation in this case.</p> : null}
         {reviewedRules.length > 0 ? <>
-          <div className={styles.reviewRuleList} role="region" aria-label="Selected species rule values" tabIndex={0}>
+          <div className={styles.reviewRuleList} role="region" aria-label={`Selected ${terms.many} rule values`} tabIndex={0}>
             <table className={styles.reviewTable} aria-label="Harvest control rules">
               <thead><tr>
-                <th scope="col"><span className={styles.reviewSpeciesHeading}><LuFish aria-hidden="true" /> Species <span className={styles.reviewSpeciesCount}>{ruleCount}</span></span></th>
+                <th scope="col"><span className={styles.reviewSpeciesHeading}><LuFish aria-hidden="true" /> {terms.heading} <span className={styles.reviewSpeciesCount}>{ruleCount}</span></span></th>
                 {ruleFields.map(field => <th scope="col" key={field.key}>{field.label}<small>({field.unit})</small></th>)}
               </tr></thead>
               <tbody>{reviewedRules.map(rule => <RuleReview key={speciesEntryKey(rule.species_code, rule.life_stage ?? "")} rule={rule} options={options} />)}</tbody>
             </table>
           </div>
         </> : <div className={styles.reviewEmpty}>
-          <h3>No species are selected</h3>
+          <h3>No {terms.many} are selected</h3>
           <p>This simulation will run without harvest control rules.</p>
         </div>}
       </section>
