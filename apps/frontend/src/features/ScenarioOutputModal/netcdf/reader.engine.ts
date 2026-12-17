@@ -1,5 +1,5 @@
 import type { NetcdfCaseConfiguration } from "./readerConfiguration";
-import type { AnnualPoint, FileMetadata, OutputGrid, SpeciesSeries, Variable } from "./types";
+import type { AnnualPoint, FileMetadata, MarketSeries, MonthlyPoint, OutputGrid, SpeciesSeries, Variable } from "./types";
 
 // Read metadata and selected slices through cached HTTP byte ranges. No full-file
 // fallback is permitted. The package performs synchronous range I/O in a child worker.
@@ -21,6 +21,7 @@ let metadata: FileMetadata;
 let variables: Variable[] = [];
 const seriesCache = new Map<string, SpeciesSeries>();
 const gridCache = new Map<string, OutputGrid>();
+const marketCache = new Map<string, MarketSeries>();
 const product = (shape: number[]) => shape.reduce((a, b) => a * b, 1);
 const attr = (v: Variable, name: string) => {
   const value = v.attributes[name];
@@ -244,6 +245,25 @@ function annual(values: (number | null)[] | null, average = false, dates?: strin
     return { year, samples: available.length, value: available.length ? available.reduce((sum, value) => sum + value, 0) / (average ? available.length : 1) : null };
   });
 }
+// Monthly means come from the same per-record values as the annual ones: no extra
+// byte ranges are read. One pass, keyed by year and month, so long runs stay linear.
+function monthly(values: (number | null)[] | null, dates?: string[]): MonthlyPoint[] {
+  if (!values) return [];
+  const allowed = dates ? new Set(dates) : null;
+  const buckets = new Map<number, { sum: number; samples: number }>();
+  metadata.dates.forEach((date, index) => {
+    if (allowed && !allowed.has(date)) return;
+    const key = Number(date.slice(0, 4)) * 100 + Number(date.slice(5, 7));
+    const bucket = buckets.get(key) ?? { sum: 0, samples: 0 };
+    const value = values[index];
+    if (value !== null) { bucket.sum += value; bucket.samples++; }
+    buckets.set(key, bucket);
+  });
+  return [...buckets].sort(([a], [b]) => a - b).map(([key, bucket]) => ({
+    year: Math.floor(key / 100), month: key % 100, samples: bucket.samples,
+    value: bucket.samples ? bucket.sum / bucket.samples : null,
+  }));
+}
 async function series(species: number, dates?: string[]) {
   if (!Number.isInteger(species) || !metadata.species[species]) throw new Error("Unknown species index.");
   const key = JSON.stringify([species, dates]);
@@ -258,11 +278,57 @@ async function series(species: number, dates?: string[]) {
   const discards = live && dead ? live.map((value, index) => value !== null && dead[index] !== null ? value + dead[index]! : null) : null;
   const landings = catches && discards ? catches.map((value, index) => value !== null && discards[index] !== null ? value - discards[index]! : null) : null;
   const result: SpeciesSeries = {
-    biomass: annual(biomass, true, dates), catches: annual(catches, false, dates), discards: annual(discards, false, dates), landings: annual(landings, false, dates), sales,
+    biomass: annual(biomass, true, dates), biomassMonthly: monthly(biomass, dates), catches: annual(catches, false, dates), discards: annual(discards, false, dates), landings: annual(landings, false, dates), sales,
     unitValue: sales.map(point => ({ ...point, value: point.value !== null && point.value > 0 && revenue.find(item => item.year === point.year)?.value != null ? revenue.find(item => item.year === point.year)!.value! / point.value : null })),
   };
   seriesCache.set(key, result);
   if (seriesCache.size > 8) seriesCache.delete(seriesCache.keys().next().value!);
+  return result;
+}
+// Per-market monthly sums of one species' sales, over fleets. Reads the same
+// [time, species, fleet, market] slices as the sales series (the range cache serves
+// repeats), and only keeps markets that recorded something.
+async function marketSales(species: number, dates?: string[]): Promise<MarketSeries> {
+  if (!Number.isInteger(species) || !metadata.species[species]) throw new Error("Unknown species index.");
+  const key = JSON.stringify([species, dates]);
+  const cached = marketCache.get(key);
+  if (cached) return cached;
+  const codes = await strings("market_code");
+  const allowed = dates ? new Set(dates) : null;
+  const keys = [...new Set(metadata.dates.filter(date => !allowed || allowed.has(date)).map(date => date.slice(0, 7)))].sort();
+  const column = new Map(keys.map((month, index) => [month, index]));
+  const read = async (name: string, currency: boolean) => {
+    const rows = codes.map(() => keys.map((): number | null => null));
+    const v = variables.find(item => item.name === name);
+    if (!v) return rows;
+    if (v.dimensions.join() !== "time,species,fleet,market") throw new Error(`${name}: unsupported market dimensions.`);
+    const { values, count } = await slice(v, species);
+    const fleets = count[2];
+    const markets = count[3];
+    const scale = factor(v, currency);
+    metadata.dates.forEach((date, time) => {
+      const index = column.get(date.slice(0, 7));
+      if (index === undefined || (allowed && !allowed.has(date))) return;
+      for (let fleet = 0; fleet < fleets; fleet++) {
+        for (let market = 0; market < markets; market++) {
+          const value = clean(v, values[(time * fleets + fleet) * markets + market]);
+          if (value !== null) rows[market][index] = (rows[market][index] ?? 0) + value * scale;
+        }
+      }
+    });
+    return rows;
+  };
+  const quantity = await read("sales_quantity", false);
+  const value = await read("sales_value", true);
+  const keep = codes.map((_, index) => quantity[index].some(item => item !== null) || value[index].some(item => item !== null));
+  const result: MarketSeries = {
+    codes: codes.filter((_, index) => keep[index]),
+    months: keys.map(month => ({ year: Number(month.slice(0, 4)), month: Number(month.slice(5, 7)) })),
+    quantity: quantity.filter((_, index) => keep[index]),
+    value: value.filter((_, index) => keep[index]),
+  };
+  marketCache.set(key, result);
+  if (marketCache.size > 4) marketCache.delete(marketCache.keys().next().value!);
   return result;
 }
 async function grid(species: number, year: number, metric: string, dates?: string[]) {
@@ -305,6 +371,7 @@ self.onmessage = ({ data }) => {
     childReaders.forEach(worker => worker.terminate());
     seriesCache.clear();
     gridCache.clear();
+    marketCache.clear();
     self.postMessage({ type: "closed" });
     self.close();
     return;
@@ -317,6 +384,7 @@ self.onmessage = ({ data }) => {
       const result = data.action === "open" ? await open(data.url, data.vendor, data.credentials)
         : data.action === "series" ? await series(data.species, data.dates)
         : data.action === "grid" ? await grid(data.species, data.year, data.metric, data.dates)
+        : data.action === "markets" ? await marketSales(data.species, data.dates)
         : (() => { throw new Error("Unknown reader action."); })();
       self.postMessage({ type: "result", requestId: data.requestId, result });
     } catch (error) {

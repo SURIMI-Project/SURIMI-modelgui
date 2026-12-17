@@ -34,6 +34,8 @@ type LandingsStackedBarChartProps = {
   yAxisLabel?: string;
   className?: string;
   statusMessage?: string;
+  // Bars from this index on are forecasts: a Past / Forecast line is drawn before it.
+  forecastStartIndex?: number;
 };
 
 const LANDINGS_COLOR = withAlpha(
@@ -79,8 +81,35 @@ const LandingsStackedBarChart = ({
   yAxisLabel = "",
   className,
   statusMessage,
+  forecastStartIndex = -1,
 }: LandingsStackedBarChartProps) => {
   const chartTheme = readChartTheme();
+  // Same Past / Forecast divider as the trend charts; drawn only when the data has
+  // forecast bars after some past ones.
+  const eraSplitPlugin = {
+    id: "landingsEraSplit",
+    beforeDatasetsDraw: (chart: ChartJS<"bar">) => {
+      if (forecastStartIndex <= 0 || forecastStartIndex >= labels.length) return;
+      const { ctx, chartArea, scales } = chart;
+      if (!chartArea || !scales.x) return;
+      const dividerX = (scales.x.getPixelForValue(forecastStartIndex - 1) + scales.x.getPixelForValue(forecastStartIndex)) / 2;
+      ctx.save();
+      ctx.fillStyle = withAlpha(chartTheme.muted ?? "", 0.08);
+      ctx.fillRect(chartArea.left, chartArea.top, dividerX - chartArea.left, chartArea.bottom - chartArea.top);
+      ctx.strokeStyle = withAlpha(chartTheme.muted ?? "", 0.48);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(dividerX, chartArea.top);
+      ctx.lineTo(dividerX, chartArea.bottom);
+      ctx.stroke();
+      ctx.fillStyle = chartTheme.muted ?? "";
+      ctx.font = `${chartTheme.compactFontSize ?? 11}px ${chartTheme.fontFamily ?? "sans-serif"}`;
+      ctx.textBaseline = "top";
+      if (dividerX - chartArea.left > 48) { ctx.textAlign = "right"; ctx.fillText("Past", dividerX - 6, chartArea.top + 6); }
+      if (chartArea.right - dividerX > 72) { ctx.textAlign = "left"; ctx.fillText("Forecast", dividerX + 6, chartArea.top + 6); }
+      ctx.restore();
+    },
+  };
   const reducedMotion = usePrefersReducedMotion();
   const currentLandingsValue = landingsValues[selectedIndex] ?? null;
   const currentDiscardsValue = discardsValues[selectedIndex] ?? null;
@@ -120,6 +149,7 @@ const LandingsStackedBarChart = ({
 
       <div className={styles.chartWrap}>
         {statusMessage || ![...landingsValues, ...discardsValues, ...(comparison?.landingsValues ?? []), ...(comparison?.discardsValues ?? [])].some(value => value !== null && Number.isFinite(value)) ? <p role="status">{statusMessage ?? "No values are available for this selection."}</p> : <Bar
+          plugins={[eraSplitPlugin]}
           data={{
             labels,
             datasets: [

@@ -35,6 +35,7 @@ const DashboardOutputsHeader = ({
   indicatorPanel,
   showTitle = true,
   showSelectedSpecies = true,
+  showMetricSelector = true,
   compareLegendItems,
   children,
   backHref,
@@ -83,9 +84,9 @@ const DashboardOutputsHeader = ({
           ) : null}
 
           <div className={styles.headerControlsRow}>
-            <div className={styles.metricSection}>
+            {showMetricSelector ? <div className={styles.metricSection}>
               <MetricsSelector value={metric} onChange={onMetricChange} />
-            </div>
+            </div> : null}
 
             <div className={styles.selectFishSection}>
               <div className={styles.controlCardHeader}>

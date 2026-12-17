@@ -43,6 +43,9 @@ type OutputsTrendChartProps = {
   compact?: boolean;
   isRecorded?: boolean;
   statusMessage?: string;
+  // First label index that lies in the future (after today). Draws the forecast
+  // divider on recorded series, which have no historical/future split of their own.
+  forecastStartIndex?: number;
 };
 
 export type OutputsTrendChartSeries = {
@@ -54,6 +57,10 @@ export type OutputsTrendChartSeries = {
   historicalValues?: number[];
   simulatedHistoricalValues?: number[];
   futureValues?: number[];
+  // Band from data, one value per label (for when the models deliver min and max;
+  // nothing sets it yet). When given it replaces the band estimated from the line.
+  lower?: (number | null)[];
+  upper?: (number | null)[];
 };
 
 
@@ -174,6 +181,7 @@ const OutputsTrendChart = ({
   compact = false,
   isRecorded = false,
   statusMessage,
+  forecastStartIndex,
 }: OutputsTrendChartProps) => {
   const chartTheme = readChartTheme();
   const reducedMotion = usePrefersReducedMotion();
@@ -208,6 +216,8 @@ const OutputsTrendChart = ({
       color: entry.color,
       boundColor: entry.boundColor ?? entry.color,
       boundOpacity: entry.boundOpacity,
+      lower: entry.lower,
+      upper: entry.upper,
       rawValues: hasSplitSeries
         ? [...(entry.historicalValues ?? []), ...(entry.futureValues ?? [])]
         : (entry.values ?? []),
@@ -241,7 +251,7 @@ const OutputsTrendChart = ({
     };
   });
 
-  const futureStartIndex = hasSplitSeries ? historicalLabels.length : -1;
+  const futureStartIndex = hasSplitSeries ? historicalLabels.length : (forecastStartIndex ?? -1);
   const simulationPointSeries = hasSplitSeries
     ? enrichedSeries.map((entry) => ({
         label: `__points__${entry.label}`,
@@ -257,10 +267,6 @@ const OutputsTrendChart = ({
   const eraSplitPlugin = {
     id: "eraSplit",
     beforeDatasetsDraw: (chart: ChartJS<"line">) => {
-      if (!hasSplitSeries) {
-        return;
-      }
-
       if (futureStartIndex <= 0 || futureStartIndex >= resolvedLabels.length) {
         return;
       }
@@ -319,6 +325,14 @@ const OutputsTrendChart = ({
       ctx.lineTo(chartArea.left, chartArea.bottom - 0.5);
       ctx.stroke();
 
+      if (!hasSplitSeries) {
+        ctx.fillStyle = chartTheme.muted ?? "";
+        ctx.font = `${chartTheme.compactFontSize ?? 11}px ${chartTheme.fontFamily ?? "sans-serif"}`;
+        ctx.textBaseline = "top";
+        if (dividerX - chartArea.left > 48) { ctx.textAlign = "right"; ctx.fillText("Past", dividerX - 6, chartArea.top + 6); }
+        if (chartArea.right - dividerX > 72) { ctx.textAlign = "left"; ctx.fillText("Forecast", dividerX + 6, chartArea.top + 6); }
+      }
+
       ctx.restore();
     },
   };
@@ -332,10 +346,10 @@ const OutputsTrendChart = ({
           : mixWithWhite(entry.boundColor, 0.5);
         const fillOpacity =
           entry.boundOpacity ?? (hasMultipleSeries ? 0.42 : 0.28);
-        const lowerBoundValues = entry.displayValues.map((value, index) => {
+        const lowerBoundValues = entry.lower ?? entry.displayValues.map((value, index) => {
           return value === null ? null : value - (entry.bandValues[index] ?? overallValueRange * 0.06);
         });
-        const upperBoundValues = entry.displayValues.map((value, index) => {
+        const upperBoundValues = entry.upper ?? entry.displayValues.map((value, index) => {
           return value === null ? null : value + (entry.bandValues[index] ?? overallValueRange * 0.06);
         });
 
@@ -382,7 +396,7 @@ const OutputsTrendChart = ({
 
             return hasSplitSeries || hasMultipleSeries ? 1.2 : 1.6;
           },
-          fill: !hasSplitSeries && !hasMultipleSeries,
+          fill: !hasSplitSeries && !hasMultipleSeries && !entry.lower,
           spanGaps: false,
           backgroundColor: (context: ScriptableContext<"line">) => {
             if (hasSplitSeries || hasMultipleSeries) {
@@ -408,7 +422,7 @@ const OutputsTrendChart = ({
           order: 2,
         };
 
-        if (!hasSplitSeries || isRecorded) {
+        if ((!hasSplitSeries || isRecorded) && !(entry.lower && entry.upper)) {
           return [lineDataset];
         }
 
@@ -642,7 +656,7 @@ const OutputsTrendChart = ({
     >
       <Line
         data={data}
-        plugins={hasSplitSeries ? [eraSplitPlugin] : []}
+        plugins={futureStartIndex > 0 ? [eraSplitPlugin] : []}
         options={chartOptions}
       />
     </div>

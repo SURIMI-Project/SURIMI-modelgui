@@ -435,6 +435,50 @@ All seen in runs `89c1e2a4…` (to 2014) and `99c1e2a4…` (to 2030, 205 months)
 these ([features/experiment-outputs](features/experiment-outputs/README.md)).
 Owner: output creator and model teams.
 
+### Outputs do not say where the forecast starts
+
+**Severity:** Low — the dashboard marks forecast years from today's date, not from the model.
+**Evidence:** Read from source 2026-12-16: the sample output has no global attributes besides `_NCProperties` and no variable for it; the experiment contract (`experiment-options`) has only `start_date_time` and `maximum_end_date_time`.
+**Owner:** controller and output-creator teams.
+
+The dashboard draws a Past / Forecast line at today's date when a run reaches past
+today. If a model's own forecast starts elsewhere (for example after its last
+calibration year), the line should move there (`forecastFrom` in `NetcdfDashboard`,
+used by the biomass, landings and port sales charts) once a model output or the
+contract gives that date.
+
+**Next action:** ask which date each case's forecast starts at, and where the output can carry it.
+
+### Yearly output variables are monthly means, not annual totals
+
+**Severity:** Low — the dashboard does not read them; anyone else using them would under-count by about 12×.
+**Evidence:** Verified 2026-12-17 on a Northwestern Med output (`f5e6a91a-…`, read with h5py): `gross_catch_total_yearly` equals the year's monthly `gross_catch_total` summed and divided by 12; `sales_value_yearly` is about 1/16 to 1/24 of the year's monthly `sales_value`; `biomass_total_yearly` is the monthly mean. The `year` axis runs 1950 to 2022 but holds values only for 2013 to 2022.
+**Owner:** output-creator team.
+
+The dashboard sums the monthly records per year, so its totals are not affected.
+
+**Next action:** ask whether `*_yearly` should hold annual totals (catch, discards, sales) and what `sales_value_yearly` averages over.
+
+### Market code ESQAJ has no known port
+
+**Severity:** Low — one Northwestern Med market is listed without a map position.
+**Evidence:** Verified 2026-12-16: `ESQAJ` is in the outputs' `market_code` but not in the UN/LOCODE code list (datasets/un-locode mirror).
+**Owner:** MARKET model team.
+
+**Next action:** ask the MARKET team which port `ESQAJ` is, then add it to `apps/frontend/src/data/marketPorts.ts`.
+
+### Outputs have no min and max for the biomass band
+
+**Severity:** Medium — the outputs dashboard cannot show the uncertainty band the project asked for.
+**Evidence:** Read from source 2026-12-14: the NetCDF reader accepts series with only `time`, `species`, `fleet` and `market` dimensions, so a file carries one value per time step and species, with no runs or percentiles. The demo dashboard's band is computed from the line itself (`computeBandValues`), not from data.
+**Owner:** controller and output-creator teams; then this repo.
+
+The project asked (2026-12-14) for the biomass chart to show min and max around the
+line, plus a third value that is not named yet. The models must provide them, either
+as their own variables or as every MSE run so the GUI can compute min, max and mean.
+
+**Next action:** ask the output-creator team which form they can provide, and name the third value.
+
 ### Prices and sales values contain infinities and extreme outliers
 
 **Severity:** High — charts would show nonsense

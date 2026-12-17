@@ -12,6 +12,8 @@
   .compareToggleButton { display: inline-flex; align-items: center; justify-content: center; gap: var(--spacing-sm); padding: var(--spacing-smd); font-size: var(--font-size-sm); }
   .compareToggleButton[data-selected] { border-color: var(--toggle-color); background: color-mix(in srgb, var(--toggle-color) 18%, var(--color-surface)); color: var(--color-text); }
   .compareToggleSwatch { width: var(--spacing-sm); height: var(--spacing-sm); border-radius: var(--radius-pill); background: var(--toggle-color); }
+  .headerToggles { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-sm); }
+  .layerLegend { margin: 0; color: var(--color-text-muted); font-size: var(--font-size-xs); }
   .kicker { margin: 0; color: var(--color-primary-ink); font-size: var(--font-size-xs); letter-spacing: var(--letter-spacing-eyebrow); text-transform: uppercase; font-weight: var(--font-weight-semibold); }
   .title { margin: var(--spacing-sm) 0 0; color: var(--color-text); font-size: var(--font-size-xl); line-height: var(--line-height-tight); }
   .subtitle { margin: var(--spacing-sm) 0 0; color: var(--color-text-muted); font-size: var(--font-size-md); line-height: var(--line-height-body); max-width: 30ch; }

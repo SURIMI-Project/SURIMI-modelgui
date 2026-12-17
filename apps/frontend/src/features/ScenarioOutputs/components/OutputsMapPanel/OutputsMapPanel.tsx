@@ -19,6 +19,9 @@ type OutputsMapPanelProps = {
     max: number;
   };
   headerCenter?: ReactNode;
+  // Another map layer (e.g. ports) shown instead of the heat map, with its own legend.
+  content?: ReactNode;
+  legend?: ReactNode;
   className?: string;
   mapClassName?: string;
   compact?: boolean;
@@ -38,6 +41,8 @@ const OutputsMapPanel = ({
   bounds,
   valueDomain,
   headerCenter,
+  content,
+  legend,
   className,
   mapClassName,
   compact = false,
@@ -75,23 +80,23 @@ const OutputsMapPanel = ({
           ) : null}
 
           <div className={styles.headerLegend}>
-            <MapLegend
+            {legend ?? <MapLegend
               metricLabel={metricLabel}
               min={valueDomain.min}
               max={valueDomain.max}
               formatValue={value => value.toLocaleString("en", { maximumSignificantDigits: 4 })}
-            />
+            />}
           </div>
         </div>
       ) : null}
 
-      {isLoading || error ? <div className={mapClassName} role={error ? "alert" : "status"}><p className={styles.subtitle}>{error ?? "Reading spatial output…"}</p>{error && onRetry ? <Button variant="primary-outlined" size="sm" onPress={onRetry}>TRY AGAIN</Button> : null}</div> : <HeatMap
+      {content ?? (isLoading || error ? <div className={mapClassName} role={error ? "alert" : "status"}><p className={styles.subtitle}>{error ?? "Reading spatial output…"}</p>{error && onRetry ? <Button variant="primary-outlined" size="sm" onPress={onRetry}>TRY AGAIN</Button> : null}</div> : <HeatMap
         className={mapClassName}
         points={points}
         metricLabel={metricLabel}
         bounds={bounds}
         valueDomain={valueDomain}
-      />}
+      />)}
     </section>
   );
 };

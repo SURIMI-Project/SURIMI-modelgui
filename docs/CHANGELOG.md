@@ -19,7 +19,47 @@ What changed and why. Link to the feature folder.
 
 ---
 
+## 2026-12-17
+
+### Feature — Sales by port as a dashboard tab
+
+For runs with sales per port (Northwestern Med), the map section of the outputs
+dashboard has three tabs: Biomass, Landings & discards, Sales by port. The Sales tab
+shows the ports on the map and ranked beside it, with an "All markets" total, and a
+chart of the chosen port's sales volume, value or price, yearly or monthly. It
+replaces the separate ports section of 2026-12-16 and the market cards under the map.
+A Past / Forecast line is drawn only when a run has records after today, now also on
+the landings chart. See
+[experiment-outputs CHANGELOG](features/experiment-outputs/CHANGELOG.md).
+
+> **Deploying this:** frontend only.
+
+---
+
+## 2026-12-16
+
+### Feature — Sales by port
+
+The outputs dashboard has a ports section: for Northwestern Med a map of the ports
+selling the selected species, and per port or national market its sales volume,
+value and unit value over time. See
+[experiment-outputs CHANGELOG](features/experiment-outputs/CHANGELOG.md).
+
+> **Deploying this:** frontend only.
+
+---
+
 ## 2026-12-14
+
+### Feature — Biomass by year, by month and as a heatmap
+
+The outputs dashboard's Biomass panel has a Yearly / Monthly / Heatmap switch, for
+one run and for a comparison (with a Difference heatmap). When a run reaches past
+today, a vertical line marks where its forecast years begin. Monthly views appear only
+for monthly outputs. See
+[experiment-outputs CHANGELOG](features/experiment-outputs/CHANGELOG.md).
+
+> **Deploying this:** frontend only.
 
 ### Feature — Simulation setup asks before discarding changes
 

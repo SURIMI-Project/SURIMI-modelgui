@@ -2,6 +2,157 @@
 
 Newest first.
 
+## 2026-12-17 — Sales by port as a tab of the map section
+
+**Status:** on branch `feat/compare-monthly-yearly`, merged into `develop`.
+
+Asked by the user, 2026-12-17: show the ports on the dashboard's map rather than in
+a separate section, keep the yearly and monthly sales charts, and put the views in
+tabs.
+
+- **Tabs** (`MapBiomassAndLandingsPanel`): when the outputs carry sales per port, the
+  map section has tabs Biomass, Landings & discards and Sales by port; each switches
+  the map and the chart beside it together. The header's metric selector is hidden
+  then (`showMetricSelector`), so only the tabs switch the view. Without ports the
+  dashboard is unchanged.
+- **Sales by port tab** (`components/PortsLayer/`, replaces `PortsPanel/`):
+  - Map: a bubble per port, sized by the chosen measure in the selected year.
+  - Ranking beside the map: "All markets" (every port and national market added
+    up, the default), then ports, then national markets (`ES`, `FR`).
+  - Chart (`PortSalesChart`): the chosen market's sales volume (t), sales value (EUR)
+    or price (EUR/t, value / volume), yearly or the months of the selected year.
+    One measure drives the bubbles, the ranking and the chart.
+  - Map and ranking are linked: a click selects in both (the map pans to a port off
+    screen, the ranking scrolls to it), hover highlights in both, clicking the
+    selected port again or open water goes back to All markets.
+  - The market cards under the map (sales volume and realised unit value) are not
+    shown with ports: All markets carries the same totals.
+- **Past / Forecast line only with forecast data** (user, 2026-12-17): drawn only
+  when the run has records after today, in the biomass, port sales and now the
+  landings chart. Before, the line could appear because the years reached the
+  current year, with no record after today.
+- **Sample run:** opens on monkfish (`MON`, sold at 33 of 36 ports) in the Sales tab
+  (`defaultSpecies`, `defaultMapLayer` in `mock-data/sampleOutput.ts`).
+  `VITE_SAMPLE_OUTPUT_URL` points it at another file, such as a local copy in the
+  git-ignored `apps/frontend/outputs.local/`, which `npm run dev` serves with ranges.
+- **Checked** 2026-12-17 against a Northwestern Med output with yearly variables
+  (`f5e6a91a-…`, Jan 2013 to Jan 2023, read with h5py): same per-market variables as
+  the sample; dead discards 1,484 t against 8,394 t of catch, live discards all zero;
+  no records after today, so no forecast line. Its `*_yearly` variables are monthly
+  means, not annual totals (see `docs/ISSUES.md`); the dashboard sums the monthly
+  records instead.
+- **Verified:** `tsc -b` and ESLint pass; the dev server returns HTTP 206 ranges for
+  the local file. **Not verified:** rendering in a browser (no browser check this
+  time), a comparison of two runs in the Sales tab, a run with forecast records.
+
+---
+
+## 2026-12-16 — Sales by port: map and port detail
+
+**Status:** committed on `feat/compare-monthly-yearly`; the ports section was
+replaced by the Sales by port tab on 2026-12-17.
+
+Asked by the user, 2026-12-16: check the output file's contents and whether the
+MARKET model's per-port outputs support a port map with details per port.
+
+- **What the outputs hold** (**Verified** 2026-12-16 by reading the sample file's
+  structure through byte ranges, and the develop runs `saved-hcr-test` and
+  `aegean_sea 2026-12-08` through `GET /experiments/{id}/outputs`):
+  - `sales_quantity`, `sales_value` (time, species, fleet, market) and `price`
+    (time, species, market, category) are per market; catch and discards are per
+    fleet and map cell, not per port.
+  - Northwestern Med: 38 markets, 35 Spanish ports as UN/LOCODE codes plus `ES` and
+    `FR`, which are national markets (ES holds far more than its ports together).
+    Aegean: one market, `EU`. Anchovy Bay: no completed run to check.
+  - The file has no port coordinates and no min, max or spread for any variable.
+  - In the sample run only 6 species are sold at single ports (anchovy and sardine
+    adults, `SAA`, monkfish `MON`, `MTS`, `ARA`); the others only nationally.
+  - The backend already answers series per market (`market=ESBCN`); the dashboard
+    reads the file in the browser instead, like its other charts.
+- **Reader:** new `markets` action, per market and month, sales volume (t) and value
+  (EUR) of one species summed over fleets; only markets with sales are returned.
+- **Port coordinates:** `apps/frontend/src/data/marketPorts.ts`. 22 from the UN/LOCODE
+  code list (datasets/un-locode mirror; the UNECE site refused automated access),
+  13 whose UN/LOCODE entry has no coordinates found by town name in OpenStreetMap
+  Nominatim. `ESQAJ` is not in UN/LOCODE and has no position.
+- **Ports panel** (`features/ScenarioOutputs/components/PortsPanel/`): a map with a
+  circle per port, area by tonnes sold of the selected species in the selected year;
+  national markets as chips. Selecting one shows sales volume, sales value or
+  realised unit value (value / volume), yearly with the Past / Forecast line, or the months of the selected year; a comparison draws both runs.
+- **Northwestern Med only** (user, 2026-12-16): the ports section appears only for
+  `northwestern_med`, and only there does the reader read sales per market. Aegean
+  (one `EU` market) and Anchovy Bay show no ports section.
+- **Bands removed** (user, 2026-12-16): no output carries a min, max or spread, so
+  neither the biomass chart nor the port charts draw a band. The estimated band of
+  2026-12-14 (`estimatedBand`) is deleted; `OutputsTrendChart` keeps `lower` and
+  `upper` for when the models deliver real min and max.
+- **Past / Forecast line kept** (user, 2026-12-16): drawn at today's date whenever a
+  run has years after today, in the biomass views and the port charts. Neither the
+  output file nor the experiment contract says where a model's forecast starts, so
+  today is the boundary (open question in `docs/ISSUES.md`).
+- **Verified** 2026-12-16 in Chrome on localhost: sample NetCDF with anchovy adults
+  (map, hover, a click on Cartagena, Monthly, Unit value), albacore (national markets
+  only); the Aegean run shows no ports section. No console errors; `tsc -b`, ESLint and build pass.
+- **Not verified:** a comparison of two runs in the ports panel; Anchovy Bay.
+
+---
+
+## 2026-12-14 — Biomass by year, by month and as a year × month heatmap
+
+**Status:** built on branch `feat/compare-monthly-yearly`, not committed.
+
+Asked by the user, 2026-12-14: show experiments and comparisons both monthly and
+yearly, starting with the Biomass chart of the outputs dashboard.
+
+- **Biomass panel** (`features/ScenarioOutputs/components/BiomassTrendPanel/`):
+  a Yearly / Monthly / Heatmap switch.
+  - Yearly: the existing annual-mean line; selecting a year moves the map and the year dock.
+  - Monthly: the twelve monthly means of the selected year, one line per run, with
+    a year stepper; the footer gives each run's yearly mean.
+  - Heatmap: years as rows, months as columns. One hue per run, light to dark, on a
+    scale shared by both runs; in a comparison a Difference view (second run minus
+    first) is tinted with the colour of the higher run and neutral at zero. Selecting
+    a cell opens that year's months.
+- **Reader** (`ScenarioOutputModal/netcdf/reader.engine.ts`): `series` also returns
+  `biomassMonthly`, the mean per calendar month, computed in one pass from the same
+  per-record values as the annual means. **Read from source:** no extra byte ranges
+  are read; a 2013–2050 run adds 445 numbers (about 3.5 KB) per run to the message.
+- **Forecast line** (asked by the project, 2026-12-14, after the demo dashboard's
+  biomass chart): records after today are forecasts. Yearly: a vertical line before
+  the current year, the past shaded and labelled Past / Forecast (the current year's
+  mean already holds forecast months). Monthly: the line before the current month in
+  the current year; later years are noted as all forecast. Heatmap: a dashed line
+  above the current year's row. `OutputsTrendChart` takes `forecastStartIndex`; the
+  demo's own historical/future split is unchanged.
+- **Band, as on the demo dashboard** (asked by the user, 2026-12-14): the Yearly
+  chart uses the demo's formula (`computeBandValues`: how far the values sit from a
+  twice-smoothed curve, plus the local slope, at least 6% of the value range), drawn
+  around the real yearly means, which are not smoothed (the demo smooths its line).
+  Series opt in with `estimatedBand`. It is a visual estimate, not a model confidence
+  interval; the legend says so. The demo's dots are generated
+  (`buildSimulatedHistoricalSeries`) and have no counterpart in the outputs, so none
+  are drawn. **Verified** 2026-12-14 in Chrome on the sample NetCDF.
+- **Not built, needs model output:** an uncertainty band. The demo's band is computed
+  from how much the line wiggles (`computeBandValues`), not from data. **Open
+  question:** the project wants min and max (and a third value, not named) from
+  the models; today's files have no run or percentile dimension (read from the
+  reader's dimension check), so the controller and output-creator teams must add them.
+- **Yearly-only data:** the switch appears only when a year has more than one record
+  (the Ecopath output is monthly). A yearly file, such as CMSY++ or MICE output,
+  keeps the yearly chart alone.
+- Maps stay yearly, as not asked for. **Read from source:** a yearly map already
+  reads each month's slice of that year; monthly playback over a 2013–2050 run
+  would mean 445 map frames instead of 38.
+- **Verified** 2026-12-14 in Chrome on localhost against the develop API: the sample
+  NetCDF (2013–2030) in all three views, a heatmap cell opening that year's months,
+  the stepper, the map following the year; the comparison of two completed
+  Northwestern Med runs with both run heatmaps and Difference. No console errors.
+  `tsc -b`, ESLint and `npm run build` pass.
+- **Not verified:** Aegean Sea and Anchovy Bay outputs; a yearly-only file (none
+  is available in this dashboard).
+
+---
+
 ## 2026-11-16 — Download links last 1 hour
 
 **Status:** built. Ruff, format, mypy strict clean; **288 tests pass, all integration tests included** (PostgreSQL 17 in Docker), 2026-11-16.
