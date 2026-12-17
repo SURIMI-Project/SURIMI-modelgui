@@ -24,7 +24,8 @@ export default function ScenarioOutputsView({ header, primaryPanel, marketPanel,
     <DashboardOutputsHeader {...header} backHref={backHref} isDemonstration={isDemonstration} embedded={embedded} onBack={onBack}>
       <div className={styles.layout}>
         <MapBiomassAndLandingsPanel {...primaryPanel} />
-        <MarketIndicatorsPanel {...marketPanel} />
+        {/* With ports, sales live in the Sales by port tab ("All markets"), not here. */}
+        {primaryPanel.ports ? null : <MarketIndicatorsPanel {...marketPanel} />}
       </div>
     </DashboardOutputsHeader>
     {yearDock.years.length ? <YearRingDock {...yearDock} /> : null}

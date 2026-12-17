@@ -29,6 +29,8 @@
   .pageMapPanel, .primaryChartPanel { min-width: 0; height: 100%; }
   .pageMapSurface { min-height: var(--report-map-height); }
   .topGrid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: var(--spacing-lg); align-items: stretch; }
+  .viewTabs { display: grid; gap: var(--spacing-md); min-width: 0; }
+  .viewTabPanel { display: grid; gap: var(--spacing-xl); min-width: 0; }
   .dynamicChartPanel { min-width: 0; min-height: 0; }
   .secondarySection { display: grid; gap: var(--spacing-lg); margin-top: var(--spacing-xl); }
   .sectionCopy { display: grid; gap: var(--spacing-sm); max-width: 60ch; }

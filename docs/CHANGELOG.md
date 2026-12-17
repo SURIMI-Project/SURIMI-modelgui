@@ -19,13 +19,26 @@ What changed and why. Link to the feature folder.
 
 ---
 
+## 2026-12-16
+
+### Feature — Sales by port
+
+The outputs dashboard has a ports section: for Northwestern Med a map of the ports
+selling the selected species, and per port or national market its sales volume,
+value and unit value over time. See
+[experiment-outputs CHANGELOG](features/experiment-outputs/CHANGELOG.md).
+
+> **Deploying this:** frontend only.
+
+---
+
 ## 2026-12-14
 
 ### Feature — Biomass by year, by month and as a heatmap
 
 The outputs dashboard's Biomass panel has a Yearly / Monthly / Heatmap switch, for
-one run and for a comparison (with a Difference heatmap). The yearly line has a band computed as on the demo
-dashboard, and a vertical line marks where forecasts begin (today). Monthly views appear only
+one run and for a comparison (with a Difference heatmap). When a run reaches past
+today, a vertical line marks where its forecast years begin. Monthly views appear only
 for monthly outputs. See
 [experiment-outputs CHANGELOG](features/experiment-outputs/CHANGELOG.md).
 

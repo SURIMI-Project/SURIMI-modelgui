@@ -3,6 +3,10 @@ export type OutputSource = {
   name: string;
   scenarioName: string;
   sampleUrl?: string;
+  // Opening selection for an example file: a species (code, life stage) with sales at
+  // ports, shown on the map's Ports layer. Falls back to the first species if absent.
+  defaultSpecies?: { code: string; stage?: string };
+  defaultMapLayer?: "grid" | "ports";
 };
 export type Variable = {
   name: string;
@@ -37,4 +41,12 @@ export type OutputGrid = {
   values: (number | null)[];
   samples: number;
 };
-export type ReaderResult = FileMetadata | SpeciesSeries | OutputGrid;
+// Sales of one species per market (port or national total) and calendar month,
+// summed over fleets. quantity in tonnes, value in EUR; null where nothing was recorded.
+export type MarketSeries = {
+  codes: string[];
+  months: { year: number; month: number }[];
+  quantity: (number | null)[][];
+  value: (number | null)[][];
+};
+export type ReaderResult = FileMetadata | SpeciesSeries | OutputGrid | MarketSeries;

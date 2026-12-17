@@ -2,6 +2,55 @@
 
 Newest first.
 
+## 2026-12-16 — Sales by port: map and port detail
+
+**Status:** built on branch `feat/compare-monthly-yearly`, not committed.
+
+Asked by the user, 2026-12-16: check the output file's contents and whether the
+MARKET model's per-port outputs support a port map with details per port.
+
+- **What the outputs hold** (**Verified** 2026-12-16 by reading the sample file's
+  structure through byte ranges, and the develop runs `saved-hcr-test` and
+  `aegean_sea 2026-12-08` through `GET /experiments/{id}/outputs`):
+  - `sales_quantity`, `sales_value` (time, species, fleet, market) and `price`
+    (time, species, market, category) are per market; catch and discards are per
+    fleet and map cell, not per port.
+  - Northwestern Med: 38 markets, 35 Spanish ports as UN/LOCODE codes plus `ES` and
+    `FR`, which are national markets (ES holds far more than its ports together).
+    Aegean: one market, `EU`. Anchovy Bay: no completed run to check.
+  - The file has no port coordinates and no min, max or spread for any variable.
+  - In the sample run only 6 species are sold at single ports (anchovy and sardine
+    adults, `SAA`, monkfish `MON`, `MTS`, `ARA`); the others only nationally.
+  - The backend already answers series per market (`market=ESBCN`); the dashboard
+    reads the file in the browser instead, like its other charts.
+- **Reader:** new `markets` action, per market and month, sales volume (t) and value
+  (EUR) of one species summed over fleets; only markets with sales are returned.
+- **Port coordinates:** `apps/frontend/src/data/marketPorts.ts`. 22 from the UN/LOCODE
+  code list (datasets/un-locode mirror; the UNECE site refused automated access),
+  13 whose UN/LOCODE entry has no coordinates found by town name in OpenStreetMap
+  Nominatim. `ESQAJ` is not in UN/LOCODE and has no position.
+- **Ports panel** (`features/ScenarioOutputs/components/PortsPanel/`): a map with a
+  circle per port, area by tonnes sold of the selected species in the selected year;
+  national markets as chips. Selecting one shows sales volume, sales value or
+  realised unit value (value / volume), yearly with the Past / Forecast line, or the months of the selected year; a comparison draws both runs.
+- **Northwestern Med only** (user, 2026-12-16): the ports section appears only for
+  `northwestern_med`, and only there does the reader read sales per market. Aegean
+  (one `EU` market) and Anchovy Bay show no ports section.
+- **Bands removed** (user, 2026-12-16): no output carries a min, max or spread, so
+  neither the biomass chart nor the port charts draw a band. The estimated band of
+  2026-12-14 (`estimatedBand`) is deleted; `OutputsTrendChart` keeps `lower` and
+  `upper` for when the models deliver real min and max.
+- **Past / Forecast line kept** (user, 2026-12-16): drawn at today's date whenever a
+  run has years after today, in the biomass views and the port charts. Neither the
+  output file nor the experiment contract says where a model's forecast starts, so
+  today is the boundary (open question in `docs/ISSUES.md`).
+- **Verified** 2026-12-16 in Chrome on localhost: sample NetCDF with anchovy adults
+  (map, hover, a click on Cartagena, Monthly, Unit value), albacore (national markets
+  only); the Aegean run shows no ports section. No console errors; `tsc -b`, ESLint and build pass.
+- **Not verified:** a comparison of two runs in the ports panel; Anchovy Bay.
+
+---
+
 ## 2026-12-14 — Biomass by year, by month and as a year × month heatmap
 
 **Status:** built on branch `feat/compare-monthly-yearly`, not committed.

@@ -57,13 +57,10 @@ export type OutputsTrendChartSeries = {
   historicalValues?: number[];
   simulatedHistoricalValues?: number[];
   futureValues?: number[];
-  // Recorded band, one value per label (for example the lowest and highest record
-  // in each year). When given it replaces the band estimated from the line.
+  // Band from data, one value per label (for when the models deliver min and max;
+  // nothing sets it yet). When given it replaces the band estimated from the line.
   lower?: (number | null)[];
   upper?: (number | null)[];
-  // Band computed the way the demo dashboard does (from how far the values sit from
-  // a smoothed curve, plus the local slope), drawn around the unsmoothed values.
-  estimatedBand?: boolean;
 };
 
 
@@ -221,7 +218,6 @@ const OutputsTrendChart = ({
       boundOpacity: entry.boundOpacity,
       lower: entry.lower,
       upper: entry.upper,
-      estimatedBand: entry.estimatedBand ?? false,
       rawValues: hasSplitSeries
         ? [...(entry.historicalValues ?? []), ...(entry.futureValues ?? [])]
         : (entry.values ?? []),
@@ -244,8 +240,7 @@ const OutputsTrendChart = ({
       : 1;
 
   const enrichedSeries = resolvedSeries.map((entry) => {
-    const raw = entry.rawValues.map(value => value ?? NaN);
-    const bandValues = entry.estimatedBand ? computeBandValues(raw, smoothSeries(raw), overallValueRange) : isRecorded ? [] : computeBandValues(
+    const bandValues = isRecorded ? [] : computeBandValues(
       entry.rawValues.map(value => value ?? NaN),
       entry.displayValues.map(value => value ?? NaN),
       overallValueRange,
@@ -401,7 +396,7 @@ const OutputsTrendChart = ({
 
             return hasSplitSeries || hasMultipleSeries ? 1.2 : 1.6;
           },
-          fill: !hasSplitSeries && !hasMultipleSeries && !entry.lower && !entry.estimatedBand,
+          fill: !hasSplitSeries && !hasMultipleSeries && !entry.lower,
           spanGaps: false,
           backgroundColor: (context: ScriptableContext<"line">) => {
             if (hasSplitSeries || hasMultipleSeries) {
@@ -427,7 +422,7 @@ const OutputsTrendChart = ({
           order: 2,
         };
 
-        if ((!hasSplitSeries || isRecorded) && !(entry.lower && entry.upper) && !entry.estimatedBand) {
+        if ((!hasSplitSeries || isRecorded) && !(entry.lower && entry.upper)) {
           return [lineDataset];
         }
 

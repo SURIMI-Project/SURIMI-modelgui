@@ -435,6 +435,27 @@ All seen in runs `89c1e2a4…` (to 2014) and `99c1e2a4…` (to 2030, 205 months)
 these ([features/experiment-outputs](features/experiment-outputs/README.md)).
 Owner: output creator and model teams.
 
+### Outputs do not say where the forecast starts
+
+**Severity:** Low — the dashboard marks forecast years from today's date, not from the model.
+**Evidence:** Read from source 2026-12-16: the sample output has no global attributes besides `_NCProperties` and no variable for it; the experiment contract (`experiment-options`) has only `start_date_time` and `maximum_end_date_time`.
+**Owner:** controller and output-creator teams.
+
+The dashboard draws a Past / Forecast line at today's date when a run reaches past
+today. If a model's own forecast starts elsewhere (for example after its last
+calibration year), the line should move there (`forecastFrom` in the biomass and
+ports panels) once a model output or the contract gives that date.
+
+**Next action:** ask which date each case's forecast starts at, and where the output can carry it.
+
+### Market code ESQAJ has no known port
+
+**Severity:** Low — one Northwestern Med market is listed without a map position.
+**Evidence:** Verified 2026-12-16: `ESQAJ` is in the outputs' `market_code` but not in the UN/LOCODE code list (datasets/un-locode mirror).
+**Owner:** MARKET model team.
+
+**Next action:** ask the MARKET team which port `ESQAJ` is, then add it to `apps/frontend/src/data/marketPorts.ts`.
+
 ### Outputs have no min and max for the biomass band
 
 **Severity:** Medium — the outputs dashboard cannot show the uncertainty band the project asked for.

@@ -7,9 +7,10 @@ import { useNetcdfReader } from "../../../serverState/outputs/useNetcdfReader";
 import { useExperimentOptions } from "../../../serverState/scenarios/useExperimentOptions";
 import { readChartTheme } from "../../../styles/chartTheme";
 import type { ScenarioOutputsViewProps } from "../../ScenarioOutputs/ScenarioOutputsView";
-import type { DashboardHeaderModel, MapBiomassAndLandingsPanelModel, MapPanelModel, MarketIndicatorsPanelModel, MarketTrendPanelModel } from "../../ScenarioOutputs/dashboardPanelModels";
+import type { DashboardHeaderModel, MapBiomassAndLandingsPanelModel, MapPanelModel, MarketIndicatorsPanelModel, MarketTrendPanelModel, MapPortsModel, PortMarketModel } from "../../ScenarioOutputs/dashboardPanelModels";
 import type { HeatPoint, ScenarioOutputMetric } from "../../ScenarioOutputs/types";
-import type { AnnualPoint, FileMetadata, MonthlyPoint, OutputGrid, OutputSource, SpeciesSeries } from "./types";
+import type { AnnualPoint, FileMetadata, MarketSeries, MonthlyPoint, OutputGrid, OutputSource, SpeciesSeries } from "./types";
+import { isMarketTotal, marketLabel, marketPorts } from "../../../data/marketPorts";
 import styles from "../ScenarioOutputModal.module.css";
 
 type Reader = ReturnType<typeof useNetcdfReader>;
@@ -35,6 +36,30 @@ function useSeries(reader: Reader | undefined, species: number | undefined, date
     return () => { active = false; };
   }, [request, species, dates, key]);
   return result?.key === key ? result : null;
+}
+function useMarkets(reader: Reader | undefined, species: number | undefined, dates?: string[]) {
+  const [result, setResult] = useState<{ key: string; data?: MarketSeries; error?: string } | null>(null);
+  const request = reader?.request;
+  const key = JSON.stringify([species, dates]);
+  useEffect(() => {
+    if (!request || species === undefined) return;
+    let active = true;
+    void request<MarketSeries>("markets", { species, dates }).then(data => { if (active) setResult({ key, data }); })
+      .catch(error => { if (active) setResult({ key, error: String(error.message ?? error) }); });
+    return () => { active = false; };
+  }, [request, species, dates, key]);
+  return result?.key === key ? result : null;
+}
+// Monthly market sums as rows of twelve months per year, per market code.
+function marketGrid(data: MarketSeries | undefined, years: number[], metric: "quantity" | "value") {
+  const row = new Map(years.map((year, index) => [year, index]));
+  const grids = new Map<string, (number | null)[][]>();
+  data?.codes.forEach((code, market) => {
+    const grid = years.map(() => Array.from({ length: 12 }, (): number | null => null));
+    data.months.forEach((month, column) => { const index = row.get(month.year); if (index !== undefined) grid[index][month.month - 1] = data[metric][market][column]; });
+    grids.set(code, grid);
+  });
+  return grids;
 }
 function useGrid(reader: Reader | undefined, species: number | undefined, year: number | undefined, metric: string, dates?: string[]) {
   const [result, setResult] = useState<{ key: string; data?: OutputGrid; error?: string } | null>(null);
@@ -79,7 +104,11 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
   sources: OutputSource[]; primary: Reader; comparison?: Reader; metadata: FileMetadata; onClose: () => void; renderDashboard: (props: ScenarioOutputsViewProps) => ReactNode;
 }) {
   const names = useExperimentOptions(sources[0].scenarioName);
-  const [speciesKey, setSpeciesKey] = useState(metadata.species[0]?.key ?? "");
+  const [speciesKey, setSpeciesKey] = useState(() => {
+    const wanted = sources[0].defaultSpecies;
+    const match = wanted && metadata.species.find(entry => entry.code === wanted.code && entry.stage === (wanted.stage ?? ""));
+    return (match ?? metadata.species[0])?.key ?? "";
+  });
   const [group, setGroup] = useState("all");
   const [metric, setMetric] = useState<ScenarioOutputMetric>("biomass");
   const [year, setYear] = useState(metadata.years[0]);
@@ -87,7 +116,8 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
   const [wheel, setWheel] = useState(false);
   const [presented, setPresented] = useState(false);
   const theme = readChartTheme();
-  // Records after today are model forecasts; the biomass charts mark the boundary.
+  // Records after today are forecasts: when a run reaches past today, the biomass and
+  // port charts draw a Past / Forecast line there (asked 2026-12-14 and 2026-12-16).
   const [today] = useState(() => new Date());
   const displaySpecies = metadata.species.map(entry => {
     const match = names.data?.species.find(species => species.species_code === entry.code && species.life_stage === entry.stage);
@@ -108,6 +138,11 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
   const years = useMemo(() => commonDates ? [...new Set(commonDates.map(date => Number(date.slice(0, 4))))] : metadata.years, [metadata, commonDates]);
   const selectedYear = years.includes(year) ? year : years[0];
   const gridMetric = metric === "biomass" ? "biomass" : "gross_catch";
+  // Only Northwestern Med's MARKET outputs name ports (user, 2026-12-16); other cases
+  // neither show the ports section nor read sales per market.
+  const showPorts = sources[0].scenarioName === "northwestern_med";
+  const firstMarkets = useMarkets(primary, showPorts ? selected?.index : undefined, commonDates);
+  const secondMarkets = useMarkets(comparison, showPorts ? otherSpecies?.index : undefined, commonDates);
   const firstGrid = useGrid(primary, selected?.index, selectedYear, gridMetric, commonDates);
   const secondGrid = useGrid(comparison, otherSpecies?.index, selectedYear, gridMetric, commonDates);
   useEffect(() => {
@@ -133,6 +168,10 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
     valueDomain: domain, isLoading: !grid.result, error: grid.result?.error, onRetry: grid.retry,
   });
   const labels = years.map(String);
+  // Forecast only if the run has records after today (user, 2026-12-17); otherwise
+  // no chart draws a Past / Forecast line.
+  const forecastFrom = useMemo(() => (commonDates ?? metadata.dates).some(date => Date.parse(date) > today.getTime())
+    ? { year: today.getFullYear(), month: today.getMonth() + 1 } : undefined, [commonDates, metadata, today]);
   const subAnnual = useMemo(() => isSubAnnual(commonDates ?? metadata.dates), [commonDates, metadata]);
   const firstMonths = useMemo(() => monthGrid(first?.data?.biomassMonthly, years), [first, years]);
   const secondMonths = useMemo(() => monthGrid(second?.data?.biomassMonthly, years), [second, years]);
@@ -152,7 +191,7 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
     selectedFunctionalGroup: group, onFunctionalGroupChange: setGroup,
     speciesOptions: filtered.map(entry => ({ value: entry.key, label: entry.label })),
     selectedSpeciesCode: selected?.key ?? "", onSpeciesChange: setSpeciesKey, selectedSpeciesLabels: selected ? [selected.label] : [],
-    showTitle: false, showSelectedSpecies: false,
+    showTitle: false, showSelectedSpecies: false, showMetricSelector: !showPorts,
     compareLegendItems: sources.map((source, index) => ({ label: source.name, color: (index ? theme.comparison : theme.series) ?? "" })),
   };
   const primaryPanel: MapBiomassAndLandingsPanelModel = {
@@ -160,12 +199,12 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
     comparisonMap: otherMetadata ? mapModel(1, otherMetadata, secondGrid, comparisonPoints) : undefined,
     biomass: {
       currentValue: currentValue(first?.data?.biomass, selectedYear), currentValueLabel: `${formatValue(currentValue(first?.data?.biomass, selectedYear))} t`,
-      // Band as on the demo dashboard (asked 2026-12-14), around the real yearly means.
-      labels, series: chartSeries("biomass").map(entry => ({ ...entry, estimatedBand: true })), isRecorded: true, statusMessage: seriesStatus,
+      // No band: the outputs carry no min, max or spread (user, 2026-12-16).
+      labels, series: chartSeries("biomass"), isRecorded: true, statusMessage: seriesStatus,
       selectionCopy: `Selected year biomass: ${formatValue(currentValue(first?.data?.biomass, selectedYear))} tonnes. Mean of recorded snapshots; partial years use available records.`,
       lineColor: theme.series ?? "", selectedIndex, onSelectIndex: selectIndex,
-      legendItems: sources.map((source, index) => ({ label: source.name, description: "Line: annual mean of recorded stock biomass, in tonnes. Band: estimated from how much the yearly values vary around a smoothed trend, as on the demo dashboard; not a model confidence interval. Comparisons use common time records. Missing values remain gaps.", marker: "line", color: (index ? theme.comparison : theme.series) ?? "" })),
-      forecastFrom: { year: today.getFullYear(), month: today.getMonth() + 1 },
+      legendItems: sources.map((source, index) => ({ label: source.name, description: "Line: annual mean of recorded stock biomass, in tonnes. Comparisons use common time records. Missing values remain gaps.", marker: "line", color: (index ? theme.comparison : theme.series) ?? "" })),
+      forecastFrom,
       resolution: subAnnual && first?.data ? {
         years, selectedYear, onSelectYear: selectYear, valueSuffix: " t",
         runs: [{ label: sources[0].name, color: theme.series ?? "", byYear: firstMonths },
@@ -177,7 +216,25 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
       landingsValues: annualValues(first?.data?.landings, years), discardsValues: annualValues(first?.data?.discards, years),
       comparison: sources[1] ? { label: sources[1].name, landingsValues: annualValues(second?.data?.landings, years), discardsValues: annualValues(second?.data?.discards, years) } : undefined,
       selectedIndex, onSelectIndex: selectIndex, currentLabel: String(selectedYear), valueSuffix: " t", yAxisLabel: "Recorded landings and discards (tonnes)", statusMessage: seriesStatus,
+      forecastStartIndex: forecastFrom ? labels.findIndex(label => Number(label) >= forecastFrom.year) : -1,
     },
+  };
+  const portMarkets = useMemo((): PortMarketModel[] => {
+    const runs = [firstMarkets?.data, ...(sources[1] ? [secondMarkets?.data] : [])];
+    const quantities = runs.map(data => marketGrid(data, years, "quantity"));
+    const values = runs.map(data => marketGrid(data, years, "value"));
+    const codes = [...new Set(runs.flatMap(data => data?.codes ?? []))];
+    return codes.map(code => ({
+      code, label: marketLabel(code), national: isMarketTotal(code), latitude: marketPorts[code]?.latitude, longitude: marketPorts[code]?.longitude,
+      quantity: quantities.map(grid => grid.get(code) ?? []), value: values.map(grid => grid.get(code) ?? []),
+    }));
+  }, [firstMarkets, secondMarkets, sources, years]);
+  // Ports are a layer of the dashboard map (user, 2026-12-17), not a separate panel.
+  const ports: MapPortsModel = {
+    speciesLabel: selected?.label ?? "", years, markets: portMarkets, initialLayer: sources[0].defaultMapLayer,
+    runs: sources.map((source, index) => ({ label: source.name, color: (index ? theme.comparison : theme.series) ?? "" })),
+    onSelectYear: selectYear, forecastFrom,
+    statusMessage: firstMarkets?.error ?? secondMarkets?.error ?? (!firstMarkets || (comparison && !secondMarkets) ? "Reading sales per port…" : undefined),
   };
   const marketPanel: MarketIndicatorsPanelModel = { title: "Sales volume and realised unit value trends", sales: marketModel("sales"), prices: marketModel("unitValue") };
   if (!selected || !years.length) return <p className={styles.state} role="status">These runs have no matching species/life stage or time records.</p>;
@@ -185,7 +242,7 @@ function LoadedDashboard({ sources, primary, comparison, metadata, onClose, rend
   if (!presented && initialReady) setPresented(true);
   if (!presented && !initialReady) return <GenericScenarionOutputSkeleton status="Reading initial charts and map…" />;
   return renderDashboard({
-    embedded: true, header, primaryPanel, marketPanel,
+    embedded: true, header, primaryPanel: showPorts ? { ...primaryPanel, ports, onMetricChange: setMetric } : primaryPanel, marketPanel,
     backHref: `/scenario-runs${caseStudy ? `?case=${caseStudy.id}` : ""}`, onBack: onClose,
     yearDock: { years, currentYear: selectedYear, isPlaying: playing, isOpen: wheel, onTogglePlay: () => setPlaying(value => !value), onSelectYear: selectYear, onToggleOpen: () => setWheel(value => !value) },
   });

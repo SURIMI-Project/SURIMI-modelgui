@@ -26,6 +26,8 @@ export type DashboardHeaderModel = {
   indicatorPanel?: IndicatorPanelModel;
   showTitle?: boolean;
   showSelectedSpecies?: boolean;
+  // Off when the map section has its own view tabs (Biomass / Landings / Sales).
+  showMetricSelector?: boolean;
   compareLegendItems: Array<{
     label: string;
     color: string;
@@ -81,6 +83,8 @@ export type LandingsPanelModel = {
   currentLabel: string;
   valueSuffix: string;
   yAxisLabel: string;
+  // First bar that holds forecast records; -1 or absent when the run has none.
+  forecastStartIndex?: number;
 };
 
 export type MapPanelModel = {
@@ -107,6 +111,9 @@ export type MapBiomassAndLandingsPanelModel = {
   comparisonMap?: MapPanelModel;
   biomass: BiomassPanelModel;
   landings: LandingsPanelModel;
+  ports?: MapPortsModel;
+  // Lets the view tabs (shown with ports) switch the dashboard metric too.
+  onMetricChange?: (next: ScenarioOutputMetric) => void;
 };
 
 export type MarketTrendPanelModel = {
@@ -140,4 +147,31 @@ export type YearDockModel = {
   onTogglePlay: () => void;
   onSelectYear: (year: number) => void;
   onToggleOpen: () => void;
+};
+
+// Sales per market (port or national market) for the selected species. Monthly sums
+// per run: quantity[run][yearIndex][month - 1] in tonnes, value in EUR.
+export type PortMarketModel = {
+  code: string;
+  label: string;
+  latitude?: number;
+  longitude?: number;
+  national: boolean;
+  quantity: (number | null)[][][];
+  value: (number | null)[][][];
+};
+
+// Ports layer of the dashboard map: one bubble per port, sized by sales in the map's year.
+export type MapPortsModel = {
+  speciesLabel: string;
+  years: number[];
+  markets: PortMarketModel[];
+  statusMessage?: string;
+  // Layer the map opens on; the grid unless set.
+  initialLayer?: "grid" | "ports";
+  // For the port sales chart beside the map: run names/colours, year selection and
+  // the Past / Forecast boundary (year, month 1-12).
+  runs: Array<{ label: string; color: string }>;
+  onSelectYear: (year: number) => void;
+  forecastFrom?: { year: number; month: number };
 };
