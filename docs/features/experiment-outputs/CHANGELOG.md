@@ -2,9 +2,55 @@
 
 Newest first.
 
+## 2026-12-17 — Sales by port as a tab of the map section
+
+**Status:** on branch `feat/compare-monthly-yearly`, merged into `develop`.
+
+Asked by the user, 2026-12-17: show the ports on the dashboard's map rather than in
+a separate section, keep the yearly and monthly sales charts, and put the views in
+tabs.
+
+- **Tabs** (`MapBiomassAndLandingsPanel`): when the outputs carry sales per port, the
+  map section has tabs Biomass, Landings & discards and Sales by port; each switches
+  the map and the chart beside it together. The header's metric selector is hidden
+  then (`showMetricSelector`), so only the tabs switch the view. Without ports the
+  dashboard is unchanged.
+- **Sales by port tab** (`components/PortsLayer/`, replaces `PortsPanel/`):
+  - Map: a bubble per port, sized by the chosen measure in the selected year.
+  - Ranking beside the map: "All markets" (every port and national market added
+    up, the default), then ports, then national markets (`ES`, `FR`).
+  - Chart (`PortSalesChart`): the chosen market's sales volume (t), sales value (EUR)
+    or price (EUR/t, value / volume), yearly or the months of the selected year.
+    One measure drives the bubbles, the ranking and the chart.
+  - Map and ranking are linked: a click selects in both (the map pans to a port off
+    screen, the ranking scrolls to it), hover highlights in both, clicking the
+    selected port again or open water goes back to All markets.
+  - The market cards under the map (sales volume and realised unit value) are not
+    shown with ports: All markets carries the same totals.
+- **Past / Forecast line only with forecast data** (user, 2026-12-17): drawn only
+  when the run has records after today, in the biomass, port sales and now the
+  landings chart. Before, the line could appear because the years reached the
+  current year, with no record after today.
+- **Sample run:** opens on monkfish (`MON`, sold at 33 of 36 ports) in the Sales tab
+  (`defaultSpecies`, `defaultMapLayer` in `mock-data/sampleOutput.ts`).
+  `VITE_SAMPLE_OUTPUT_URL` points it at another file, such as a local copy in the
+  git-ignored `apps/frontend/outputs.local/`, which `npm run dev` serves with ranges.
+- **Checked** 2026-12-17 against a Northwestern Med output with yearly variables
+  (`f5e6a91a-…`, Jan 2013 to Jan 2023, read with h5py): same per-market variables as
+  the sample; dead discards 1,484 t against 8,394 t of catch, live discards all zero;
+  no records after today, so no forecast line. Its `*_yearly` variables are monthly
+  means, not annual totals (see `docs/ISSUES.md`); the dashboard sums the monthly
+  records instead.
+- **Verified:** `tsc -b` and ESLint pass; the dev server returns HTTP 206 ranges for
+  the local file. **Not verified:** rendering in a browser (no browser check this
+  time), a comparison of two runs in the Sales tab, a run with forecast records.
+
+---
+
 ## 2026-12-16 — Sales by port: map and port detail
 
-**Status:** built on branch `feat/compare-monthly-yearly`, not committed.
+**Status:** committed on `feat/compare-monthly-yearly`; the ports section was
+replaced by the Sales by port tab on 2026-12-17.
 
 Asked by the user, 2026-12-16: check the output file's contents and whether the
 MARKET model's per-port outputs support a port map with details per port.

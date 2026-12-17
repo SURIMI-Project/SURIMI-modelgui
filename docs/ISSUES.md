@@ -443,10 +443,21 @@ Owner: output creator and model teams.
 
 The dashboard draws a Past / Forecast line at today's date when a run reaches past
 today. If a model's own forecast starts elsewhere (for example after its last
-calibration year), the line should move there (`forecastFrom` in the biomass and
-ports panels) once a model output or the contract gives that date.
+calibration year), the line should move there (`forecastFrom` in `NetcdfDashboard`,
+used by the biomass, landings and port sales charts) once a model output or the
+contract gives that date.
 
 **Next action:** ask which date each case's forecast starts at, and where the output can carry it.
+
+### Yearly output variables are monthly means, not annual totals
+
+**Severity:** Low — the dashboard does not read them; anyone else using them would under-count by about 12×.
+**Evidence:** Verified 2026-12-17 on a Northwestern Med output (`f5e6a91a-…`, read with h5py): `gross_catch_total_yearly` equals the year's monthly `gross_catch_total` summed and divided by 12; `sales_value_yearly` is about 1/16 to 1/24 of the year's monthly `sales_value`; `biomass_total_yearly` is the monthly mean. The `year` axis runs 1950 to 2022 but holds values only for 2013 to 2022.
+**Owner:** output-creator team.
+
+The dashboard sums the monthly records per year, so its totals are not affected.
+
+**Next action:** ask whether `*_yearly` should hold annual totals (catch, discards, sales) and what `sales_value_yearly` averages over.
 
 ### Market code ESQAJ has no known port
 
