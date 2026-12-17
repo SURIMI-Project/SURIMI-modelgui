@@ -36,10 +36,10 @@
 - The live dashboard omits the unsupported indicator panel entirely. Its header also omits the duplicate title/back action and selected-species summary; the modal title and selectors carry that information.
 - Demonstration/design-system views retain their indicator panels and original controls.
 
-## Sales by port
+## Market Indicators
 
-- Northwestern Med only: the map section gets tabs Biomass, Landings & discards and Sales by port (`ScenarioOutputs/components/PortsLayer/`); the header metric selector is hidden then.
-- Sales by port: port bubbles and a ranking (All markets, ports, national markets) linked both ways; a chart of the chosen market's volume, value or price, yearly or monthly.
+- Northwestern Med only: the map section gets tabs Biomass, Landings & discards and Market Indicators (`ScenarioOutputs/components/PortsLayer/`); the header metric selector is hidden then.
+- Market Indicators: port bubbles and a ranking (All markets, ports, national markets) linked both ways; a chart of the chosen market's volume, value or price, yearly or monthly.
 - Port positions: `src/data/marketPorts.ts`. Annual values are sums of monthly records; the file's `*_yearly` variables are not used.
 - A Past / Forecast line is drawn only when a run has records after today.
 

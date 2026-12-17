@@ -30,7 +30,7 @@ const MapBiomassAndLandingsPanel = ({
 }: MapBiomassAndLandingsPanelProps) => {
   // Ports are a second layer of this map (user, 2026-12-17), offered only when the
   // outputs carry sales per port. Tabs then switch map and chart together:
-  // Biomass, Landings & discards, or Sales by port.
+  // Biomass, Landings & discards, or Market Indicators.
   const [layer, setLayer] = useState<"grid" | "ports">(ports?.initialLayer ?? "grid");
   const showPorts = Boolean(ports) && layer === "ports";
   // Market chosen on the map or in the ranking ("All markets" until one is chosen) and
@@ -188,7 +188,7 @@ const MapBiomassAndLandingsPanel = ({
       <TabList aria-label="Dashboard view">
         <Tab id="biomass">Biomass</Tab>
         <Tab id="landings">Landings &amp; discards</Tab>
-        <Tab id="ports">Sales by port</Tab>
+        <Tab id="ports">Market Indicators</Tab>
       </TabList>
       <TabPanel id={tab} className={styles.viewTabPanel}>{section}</TabPanel>
     </Tabs>

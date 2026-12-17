@@ -1,6 +1,6 @@
 import type { PortMarketModel } from "../../dashboardPanelModels";
 
-// What the Sales by port tab measures: tonnes sold, euros earned, or euros per tonne.
+// What the Market Indicators tab measures: tonnes sold, euros earned, or euros per tonne.
 export type SalesMetric = "quantity" | "value" | "unit";
 export const SALES_METRICS: Record<SalesMetric, { label: string; title: string; unit: string }> = {
   quantity: { label: "Volume", title: "Sales volume", unit: "t" },

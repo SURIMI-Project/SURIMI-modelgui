@@ -21,10 +21,10 @@ What changed and why. Link to the feature folder.
 
 ## 2026-12-17
 
-### Feature — Sales by port as a dashboard tab
+### Feature — Market Indicators tab (sales by port)
 
 For runs with sales per port (Northwestern Med), the map section of the outputs
-dashboard has three tabs: Biomass, Landings & discards, Sales by port. The Sales tab
+dashboard has three tabs: Biomass, Landings & discards, Market Indicators. That tab
 shows the ports on the map and ranked beside it, with an "All markets" total, and a
 chart of the chosen port's sales volume, value or price, yearly or monthly. It
 replaces the separate ports section of 2026-12-16 and the market cards under the map.

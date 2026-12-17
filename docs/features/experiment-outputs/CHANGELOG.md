@@ -2,7 +2,7 @@
 
 Newest first.
 
-## 2026-12-17 — Sales by port as a tab of the map section
+## 2026-12-17 — Market Indicators (sales by port) as a tab of the map section
 
 **Status:** on branch `feat/compare-monthly-yearly`, merged into `develop`.
 
@@ -11,11 +11,11 @@ a separate section, keep the yearly and monthly sales charts, and put the views 
 tabs.
 
 - **Tabs** (`MapBiomassAndLandingsPanel`): when the outputs carry sales per port, the
-  map section has tabs Biomass, Landings & discards and Sales by port; each switches
+  map section has tabs Biomass, Landings & discards and Market Indicators; each switches
   the map and the chart beside it together. The header's metric selector is hidden
   then (`showMetricSelector`), so only the tabs switch the view. Without ports the
   dashboard is unchanged.
-- **Sales by port tab** (`components/PortsLayer/`, replaces `PortsPanel/`):
+- **Market Indicators tab** (`components/PortsLayer/`, replaces `PortsPanel/`):
   - Map: a bubble per port, sized by the chosen measure in the selected year.
   - Ranking beside the map: "All markets" (every port and national market added
     up, the default), then ports, then national markets (`ES`, `FR`).
@@ -31,7 +31,7 @@ tabs.
   when the run has records after today, in the biomass, port sales and now the
   landings chart. Before, the line could appear because the years reached the
   current year, with no record after today.
-- **Sample run:** opens on monkfish (`MON`, sold at 33 of 36 ports) in the Sales tab
+- **Sample run:** opens on monkfish (`MON`, sold at 33 of 36 ports) in the Market Indicators tab
   (`defaultSpecies`, `defaultMapLayer` in `mock-data/sampleOutput.ts`).
   `VITE_SAMPLE_OUTPUT_URL` points it at another file, such as a local copy in the
   git-ignored `apps/frontend/outputs.local/`, which `npm run dev` serves with ranges.
@@ -43,14 +43,14 @@ tabs.
   records instead.
 - **Verified:** `tsc -b` and ESLint pass; the dev server returns HTTP 206 ranges for
   the local file. **Not verified:** rendering in a browser (no browser check this
-  time), a comparison of two runs in the Sales tab, a run with forecast records.
+  time), a comparison of two runs in the Market Indicators tab, a run with forecast records.
 
 ---
 
 ## 2026-12-16 — Sales by port: map and port detail
 
 **Status:** committed on `feat/compare-monthly-yearly`; the ports section was
-replaced by the Sales by port tab on 2026-12-17.
+replaced by the Market Indicators tab on 2026-12-17.
 
 Asked by the user, 2026-12-16: check the output file's contents and whether the
 MARKET model's per-port outputs support a port map with details per port.
