@@ -11,16 +11,18 @@ grpc:
     - title: message 1
       message: |-
         {
-          "scenario_name": "aegean_sea"
+          "scenario_name": "northwestern_med"
         }
 
 docs: |-
   # GetInitialHCRData
 
-  Per species of the scenario: `initial_biomass` and `initial_fishing_mortality`,
-  and the default rule `default_biomass_limit`, `default_biomass_base` (kg) and
-  `default_f_max`. Replaces `GetInitialBiomasses` and
-  `GetInitialFishingMortalities` (protocol `7d0953e`).
+  Per species of the scenario: the default rule `default_biomass_limit`,
+  `default_biomass_base` (kg) and `default_f_max`. Replaces `GetInitialBiomasses`
+  and `GetInitialFishingMortalities` (protocol `7d0953e`). `initial_biomass` and
+  `initial_fishing_mortality` were removed by SURIMI-protocol #121 (2026-12-18);
+  a controller whose Ecopath is older still sends them as fields 2 and 3, which
+  Bruno, decoding with the new proto, does not show.
 
   ## Notes
 
