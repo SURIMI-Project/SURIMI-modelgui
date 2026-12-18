@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hcrConfigurationSummarySchema } from "../hcrConfigurations/hcrConfigurationSchemas";
+import { entryKindSchema, hcrConfigurationSummarySchema, memberSpeciesSchema } from "../hcrConfigurations/hcrConfigurationSchemas";
 
 export const scenariosSchema = z.object({
   scenarios: z.array(z.object({ name: z.string() })),
@@ -24,6 +24,7 @@ export const experimentOptionsSchema = z.object({
     species_code: z.string(), life_stage: z.string(), hcr_eligible: z.boolean(),
     species_name: z.string().nullable(), scientific_name: z.string().nullable(),
     functional_group: z.string().nullable(), functional_group_name: z.string().nullable(),
+    kind: entryKindSchema, members: z.array(memberSpeciesSchema),
     // Older deployed options omit the new kg/default fields. Treat omission as
     // unavailable data; never infer kilograms from the legacy initial_biomass.
     // Present values still go through numeric validation. The initial biomass

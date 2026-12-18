@@ -14,7 +14,7 @@ import HcrRuleStatus from "./HcrRuleStatus";
 import type { ExperimentOptions } from "../../../../network/services/scenarios/scenarioSchemas";
 import type { HcrConfiguration, HcrRulePayload } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 import { hcrRulePayloadSchema, speciesEntryKey } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
-import { speciesLabel, type SimulationFormValues, type HcrMode } from "./form";
+import { entrySearchText, entryTerms, isFunctionalGroup, memberNames, speciesLabel, type SimulationFormValues, type HcrMode } from "./form";
 import HcrCurveEditor from "../../components/HarvestControlInputs/HcrCurveEditor";
 import styles from "./NorthwesternSimulationFlow.module.css";
 
@@ -65,10 +65,11 @@ function SavedRulesBanner({ saved, source, isDisabled, onUseSaved, onStartFromDe
   </div>;
 }
 
-function SpeciesText({ name, code, stage, option = false }: { name: string; code: string; stage?: string; option?: boolean }) {
+// memberCount is set for a functional group: its species count replaces the life stage.
+function SpeciesText({ name, code, stage, memberCount, option = false }: { name: string; code: string; stage?: string; memberCount?: number; option?: boolean }) {
   return <span className={styles.speciesItemText}>
     <Text slot={option ? "label" : undefined} truncate className={styles.speciesName}>{name}</Text>
-    <Text slot={option ? "description" : undefined} truncate className={styles.speciesMeta}>{code}{stage ? ` - ${stage}` : ""}</Text>
+    <Text slot={option ? "description" : undefined} truncate className={styles.speciesMeta}>{code}{memberCount !== undefined ? ` · ${memberCount} species` : stage ? ` - ${stage}` : ""}</Text>
   </span>;
 }
 
@@ -81,14 +82,16 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
   const editorTitle = useRef<HTMLHeadingElement>(null);
   const selectedSpeciesList = useRef<HTMLUListElement>(null);
   const eligible = options.species.filter(species => species.hcr_eligible);
+  const terms = entryTerms(eligible);
   const defaultsUnavailable = eligible.some(species => !hcrRulePayloadSchema.safeParse(getInitialRule(options, entryKey(species))).success);
   const defaultRules = getDefaultRules(options);
   const datesMissing = !options.start_date_time || !options.maximum_end_date_time;
   const savedRules = configuration?.rules.map(copyRule) ?? [];
   const source = mode === "saved" ? savedRules : rules;
-  const entries = mode === "saved" ? savedRules.map(rule => ({ key: entryKey(rule), label: speciesLabel(options.species.find(species => entryKey(species) === entryKey(rule)) ?? rule) }))
+  const entries: { key: string; label: string; textValue?: string }[] = mode === "saved" ? savedRules.map(rule => ({ key: entryKey(rule), label: speciesLabel(options.species.find(species => entryKey(species) === entryKey(rule)) ?? rule) }))
     : [
-      ...eligible.map(species => ({ key: entryKey(species), label: speciesLabel(species) })),
+      // Search also matches a group's member species; the input is controlled here, so textValue never fills it.
+      ...eligible.map(species => ({ key: entryKey(species), label: speciesLabel(species), textValue: entrySearchText(species) })),
       ...rules.filter(rule => !eligible.some(species => entryKey(species) === entryKey(rule)))
         .map(rule => ({ key: entryKey(rule), label: speciesLabel(rule) })),
     ];
@@ -153,7 +156,7 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
 
   if (eligible.length === 0) return <div className={styles.hcrContent}>
     <HcrIntroduction headingRef={headingRef}>
-      <p className={styles.note} role="status">No species are currently eligible for harvest control rules. Continue without harvest control rules to proceed.</p>
+      <p className={styles.note} role="status">No {terms.many} are currently eligible for harvest control rules. Continue without harvest control rules to proceed.</p>
       <Button variant="primary-outlined" isDisabled={isSubmitting || datesMissing} onPress={onContinueWithoutRules}>Continue Without Harvest Control Rules</Button>
     </HcrIntroduction>
   </div>;
@@ -173,28 +176,29 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
         options={options.hcr_configurations.map(item => ({ value: item.id, label: item.name }))}
         onSelectionChange={key => { setSelected(null); field.onChange(key === null ? null : String(key)); }}
         isInvalid={fieldState.invalid} errorMessage={fieldState.error?.message} /> } /> : null}
-      {mode !== "none" ? <div className={styles.speciesSelector}><ComboBox openOnClick label="Select a species" description="Search by name or code" placeholder={availableEntries.length === 0 ? "All available species selected" : "Select a species"} selectedKey={activeKey}
+      {mode !== "none" ? <div className={styles.speciesSelector}><ComboBox openOnClick label={`Select a ${terms.one}`} description={isFunctionalGroup(eligible[0]) ? "Search by group or species name, or code" : "Search by name or code"} placeholder={availableEntries.length === 0 ? `All available ${terms.many} selected` : `Select a ${terms.one}`} selectedKey={activeKey}
         inputValue={mode === "custom" ? speciesSearch : undefined} onInputChange={mode === "custom" ? setSpeciesSearch : undefined}
-        isDisabled={availableEntries.length === 0 || isSubmitting} options={availableEntries.map(entry => ({ value: entry.key, label: entry.label }))}
+        isDisabled={availableEntries.length === 0 || isSubmitting} options={availableEntries.map(entry => ({ value: entry.key, label: entry.label, textValue: entry.textValue }))}
         onSelectionChange={key => { if (key !== null) selectSpecies(String(key)); }}
         renderOption={entry => {
           const species = options.species.find(species => entryKey(species) === entry.value);
           const rule = source.find(rule => entryKey(rule) === entry.value);
           return <span className={styles.speciesOption}><SpeciesText option name={species?.species_name ?? species?.species_code ?? rule?.species_code ?? entry.label}
-            code={species?.species_code ?? rule?.species_code ?? ""} stage={species?.life_stage ?? rule?.life_stage} /></span>;
+            code={species?.species_code ?? rule?.species_code ?? ""} stage={species?.life_stage ?? rule?.life_stage}
+            memberCount={isFunctionalGroup(species) ? species?.members.length : undefined} /></span>;
         }} /></div> : null}
       {mode === "saved" && configuration ? <Button size="sm" variant="primary-outlined" isDisabled={configurationLoading || configurationError} onPress={editCopy}>EDIT A COPY</Button> : null}
       </div>
-    {mode === "custom" ? <section className={styles.changedSection} aria-label="Selected species">
-      <div className={styles.changedHeading} data-empty={selectedRules.length === 0 || undefined}><h3>Selected species <span className={styles.modifiedCount}>— {selectedRules.length}</span></h3>
+    {mode === "custom" ? <section className={styles.changedSection} aria-label={`Selected ${terms.many}`}>
+      <div className={styles.changedHeading} data-empty={selectedRules.length === 0 || undefined}><h3>Selected {terms.many} <span className={styles.modifiedCount}>— {selectedRules.length}</span></h3>
         <Button className={styles.clearSelection} size="sm" variant="ghost" isDisabled={isSubmitting || selectedRules.length === 0} onPress={() => { setValue("harvest_control_rules", [], { shouldDirty: true, shouldValidate: true }); setSelected(null); setSpeciesSearch(""); }}>Clear all</Button></div>
       <div className={styles.changesBody}>
       {selectedRules.length === 0 ? <div className={styles.changesEmpty} role="status">
         <span className={styles.emptyGlyph} aria-hidden="true"><LuFish /></span>
         <strong>No fish selected</strong>
         <p className={styles.changesHint}>{defaultRules
-          ? "Select a species to configure its harvest control rules, or continue with the default rule for every species shown on the right."
-          : "Select a species to configure its harvest control rules. Default rules are not available for every species, so they cannot all be applied at once."}</p>
+          ? `Select a ${terms.one} to configure its harvest control rules, or continue with the default rule for every ${terms.one} shown on the right.`
+          : `Select a ${terms.one} to configure its harvest control rules. Default rules are not available for every ${terms.one}, so they cannot all be applied at once.`}</p>
       </div>
         : <ul ref={selectedSpeciesList} className={styles.changedList}>{selectedRules.map(rule => {
           const key = entryKey(rule);
@@ -205,14 +209,15 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
           return <li key={key} data-selected={key === activeKey || undefined}>
             <Button className={styles.speciesItem} variant="ghost" aria-label={label} aria-pressed={key === activeKey} onPress={() => setSelected(key)}>
               <LuFish className={styles.fishIcon} aria-hidden="true" />
-              <SpeciesText name={species?.species_name ?? rule.species_code} code={rule.species_code} stage={rule.life_stage} />
+              <SpeciesText name={species?.species_name ?? rule.species_code} code={rule.species_code} stage={rule.life_stage}
+                memberCount={isFunctionalGroup(species) ? species?.members.length : undefined} />
               {!supported || !valid ? <span className={styles.ruleStatus} role="img" aria-label={supported ? "Needs values" : "Unavailable species"} title={supported ? "Needs values" : "Unavailable species"}>!</span> : null}
             </Button>
             <Button className={styles.removeSpecies} size="md" variant="ghost" iconOnly aria-label={`Remove ${label} from selection`} isDisabled={isSubmitting} onPress={() => removeSpecies(key)}><FiX aria-hidden="true" /></Button>
           </li>;
         })}</ul>}
       </div>
-    </section> : <p className={styles.sidebarNote}>Choose a species to review its saved values. Edit a copy to make changes.</p>}
+    </section> : <p className={styles.sidebarNote}>Choose a {terms.one} to review its saved values. Edit a copy to make changes.</p>}
     {mode === "custom" ? <p className={styles.sidebarNote}><FiInfo aria-hidden="true" /><span>Rules you change are saved for your next simulation in this case.</span></p> : null}
     </aside>
     <div className={styles.editorColumn}>
@@ -237,7 +242,8 @@ export default function HcrRulesStep({ headingRef, options, mode, onModeChange, 
     </div> : null}
     {(mode === "custom" && selectedRules.length > 0) || (mode === "saved" && configuration && savedRules.length > 0) ? <section className={styles.workspace} aria-label="Harvest control rule editor">
       <header className={styles.editorHeading}>
-        <div className={styles.editorIdentity}><LuFish aria-hidden="true" /><div className={styles.editorSpecies}><h3 ref={editorTitle} tabIndex={-1}>{reference?.species_name ?? activeEntry?.label ?? "Select a species"}</h3><span className={styles.speciesMeta}>{reference?.species_code}{reference?.life_stage ? ` - ${reference.life_stage}` : ""}</span></div></div>
+        <div className={styles.editorIdentity}><LuFish aria-hidden="true" /><div className={styles.editorSpecies}><h3 ref={editorTitle} tabIndex={-1}>{reference?.species_name ?? activeEntry?.label ?? `Select a ${terms.one}`}</h3><span className={styles.speciesMeta}>{reference?.species_code}{isFunctionalGroup(reference) ? ` · Functional group of ${reference?.members.length} species` : reference?.life_stage ? ` - ${reference.life_stage}` : ""}</span>
+          {isFunctionalGroup(reference) ? <span className={styles.groupMembers} title={memberNames(reference).join(", ")}>{memberNames(reference).join(", ")}</span> : null}</div></div>
         <div className={styles.editorActions}>
           <HcrRuleStatus status={mode === "saved" ? "saved" : activeChanged ? "modified" : "default"}
             speciesLabel={activeEntry?.label ?? "selected species"}

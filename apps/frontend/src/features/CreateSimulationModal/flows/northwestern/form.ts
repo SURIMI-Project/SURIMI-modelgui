@@ -1,6 +1,7 @@
 import { MAX_HCR_BIOMASS_KG, MAX_HCR_BIOMASS_TONNES, MAX_HCR_FISHING_MORTALITY } from "../../components/HarvestControlInputs/limits";
 import { z } from "zod";
 import { createExperimentPayloadSchema, createExperimentSchemaForOptions, type ExperimentOptions } from "../../../../network/services/experiments/experimentSchemas";
+import type { EntryKind, MemberSpecies } from "../../../../network/services/hcrConfigurations/hcrConfigurationSchemas";
 
 export const SCENARIO_NAME = "northwestern_med";
 export type SimulationFormValues = z.input<typeof createExperimentPayloadSchema>;
@@ -20,6 +21,20 @@ export const simulationFormSchema = (options: ExperimentOptions) => createExperi
 
 export const speciesLabel = (species: { species_code: string; life_stage?: string; species_name?: string | null }) =>
   `${species.species_name ?? species.species_code} (${species.species_code})${species.life_stage ? ` · ${species.life_stage}` : ""}`;
+
+// Functional groups (ADR 0029, aegean_sea): the code is the group's, the species are its members.
+type GroupLike = { kind?: EntryKind; members?: MemberSpecies[] };
+export const isFunctionalGroup = (entry?: GroupLike) => entry?.kind === "functional_group";
+export const memberNames = (entry?: GroupLike) =>
+  (entry?.members ?? []).map(member => member.species_name ?? member.name_in_source ?? member.species_code);
+export const groupSummary = (entry?: GroupLike) => isFunctionalGroup(entry)
+  ? `Functional group · ${entry?.members?.length ?? 0} species` : null;
+export const entrySearchText = (entry: Parameters<typeof speciesLabel>[0] & GroupLike) =>
+  [speciesLabel(entry), ...(entry.members ?? []).flatMap(member => [member.species_code, member.species_name, member.scientific_name, member.name_in_source])]
+    .filter(Boolean).join(" ");
+export const entryTerms = (entries: GroupLike[]) => entries.length > 0 && entries.every(isFunctionalGroup)
+  ? { one: "functional group", many: "functional groups", heading: "Functional groups" }
+  : { one: "species", many: "species", heading: "Species" };
 export const displayDate = (value: string | null) => value ? new Date(value).toLocaleString("en", { timeZone: "UTC" }) + " UTC" : "Unavailable";
 
 // Runs start at the contract's start (`start_date_time`, from the controller:
