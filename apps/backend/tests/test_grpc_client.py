@@ -107,17 +107,13 @@ class Servicer(controller_service_pb2_grpc.ControllerServiceServicer):
             initial_hcr_data=[
                 m.InitialHCRData(
                     species=species_pb2.Species(species_code="HKE", life_stage="adult"),
-                    initial_fishing_mortality=0.0911555,
-                    initial_biomass=414734.74893034395,
                     default_biomass_limit=15983.459953308105,
                     default_biomass_base=63933.85917663574,
                     default_f_max=0.23520450294017792,
                 ),
-                # No defaults: not on the wire (proto3 leaves 0 out). The initial biomass
-                # is still sent by controllers older than SURIMI-protocol #121 and ignored.
+                # No defaults: not on the wire (proto3 leaves 0 out).
                 m.InitialHCRData(
                     species=species_pb2.Species(species_code="BON", length_class="Large"),
-                    initial_biomass=20526.8,
                 ),
             ]
         )
@@ -291,7 +287,8 @@ async def test_submit_sends_the_request_in_kg_and_is_never_retried(
         is_mse_run=True,
         climate_scenario="RCP_4.5",
         target_fishing_mortalities=(
-            TargetFishingMortality("HKE", "adult", 4_000_000.0, 16_000_000.0, 0.3),
+            TargetFishingMortality("HKE", "adult", 4_000_000.0, 16_000_000.0, 0.3, 2025),
+            TargetFishingMortality("PIL", "adult", 9_000_000.0, 30_000_000.0, 0.25),
         ),
     )
     try:
@@ -301,13 +298,17 @@ async def test_submit_sends_the_request_in_kg_and_is_never_retried(
         assert sent.is_mse_run is True
         assert sent.climate_scenario == "RCP_4.5"
         assert sent.end_date_time.ToDatetime(tzinfo=UTC) == datetime(2014, 1, 1, tzinfo=UTC)
-        [rule] = sent.regulations_definitions_summary.target_fishing_mortalities
+        rule, no_year = sent.regulations_definitions_summary.target_fishing_mortalities
         assert (rule.species.species_code, rule.species.life_stage) == ("HKE", "adult")
-        assert (rule.biomass_limit, rule.biomass_base, rule.f_max) == (
+        assert (rule.biomass_limit, rule.biomass_base, rule.f_max, rule.start_year) == (
             4_000_000.0,
             16_000_000.0,
             0.3,
+            2025,
         )
+        # No start_year: left unset, so it is not on the wire (proto3 reads 0).
+        assert no_year.start_year == 0
+        assert "start_year" not in str(no_year)
 
         servicer.unavailable_left = 1
         with pytest.raises(ControllerUnavailableError):

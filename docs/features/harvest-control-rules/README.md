@@ -27,12 +27,14 @@ which each experiment points.
 | --- | --- | --- |
 | Stored in our database, per owner and scenario | **Confirmed by the controller team, 2026-10-16** | [ADR 0018](../../decisions/0018-harvest-control-rules-per-user-and-scenario.md) |
 | Several named configurations per user and scenario; table `hcr_configurations`, the rules a `jsonb` array; name unique per owner and scenario (without case); at most 50 | Users compare alternatives (user, 2026-11-16); the rules are always read and written as a whole, so one column fits (user's suggestion) | [ADR 0025](../../decisions/0025-several-named-hcr-configurations-per-scenario-in-jsonb.md) |
-| Every configuration has an owner; no scenario defaults, no admin routes, no seed | Admins will not maintain HCR values; the initial biomass and F come from the controller (user, 2026-11-16) | [ADR 0024](../../decisions/0024-harvest-control-rules-only-per-user-no-defaults.md) |
+| Every configuration has an owner; no scenario defaults, no admin route that writes, no seed | Admins will not maintain HCR values; the initial biomass and F come from the controller (user, 2026-11-16) | [ADR 0024](../../decisions/0024-harvest-control-rules-only-per-user-no-defaults.md) |
+| Admins read every user's configurations (`GET /api/v1/admin/hcr-configurations`, filters `scenario_name`, `owner_id`, paged with `page` and `size`), read only; the owner routes stay owner-only; a scenario whose catalog cannot be read is still listed, `catalog_read: false` | Admins check what users saved (user, 2026-12-18). Rejected: admins through the owner routes (changes ADR 0005's scope), admin edits (not asked, would change what a user runs) | [ADR 0031](../../decisions/0031-admins-read-every-users-hcr-configurations.md) |
 | A configuration is saved as a whole (`POST`, `PUT`), all or nothing; no per-rule routes | The form edits a table of rows; one request, never half saved | [ADR 0025](../../decisions/0025-several-named-hcr-configurations-per-scenario-in-jsonb.md) |
 | An experiment takes `harvest_control_rules` or `hcr_configuration_id` (rules copied, with the configuration's id and name), not both; neither: no rules | Past experiments must not change when a configuration is edited (ADR 0018); no defaults to fall back on | [ADR 0025](../../decisions/0025-several-named-hcr-configurations-per-scenario-in-jsonb.md) |
 | Biomass in kg in the database, the API and the controller request (`biomass_limit_kg`, `biomass_base_kg`); tonnes only in the UI | One unit from the database to the controller (user, 2026-11-13). The controller takes kg (**Confirmed by the controller team, 2026-10-16**) | [ADR 0022](../../decisions/0022-hcr-biomass-in-kg-tonnes-only-in-the-ui.md) |
 | Only HCR-eligible catalog entries accepted | Others fail at `CreateRegulations` minutes later (**Verified** 2026-10-30) | [ADR 0017](../../decisions/0017-scenario-catalog-from-partner-config.md) |
 | The protocol's bounds checked by the API, field by field: `0 < biomass_limit_kg ≤ 3.3e12`, `0 < biomass_base_kg ≤ 3.3e12`, `0 < f_max ≤ 100` | The protocol declares them (`buf.validate` on `TargetFishingMortality`; **Read from source**, SURIMI-protocol `250f617`), but the controller does not enforce them (**Read from source**, SURIMI-controller `141b7de` and `multi_core` `1705b2c`), so ours is the only check; since ADR 0025 it is the request models only, as the API is the only writer of the `jsonb` | this file |
+| Each rule may carry an optional `start_year` (`int`, 1 to 9999, the protocol's `gt: 0`): the fishing season it applies from. Omitted or null, it is stored as no key and not sent (0 on the wire); we never fill one in. An experiment refuses a year outside its run (scenario start year to the year of the last simulated month); a configuration checks the bounds only | SURIMI-protocol #121 (`d1a9b18`, 2026-12-18) added it; a submission form may not set it per species, so it must stay optional (user, 2026-12-18). Rejected: filling in the scenario start year (invents a value), a run-range check on configurations (they have no end date) | this file |
 | The limit and the base are **not** compared: a limit at or above the base is accepted | The protocol has no such rule, and the fisheries authority runs it as a valid all-or-nothing rule at the limit (see [How the fisheries authority uses the values](#how-the-fisheries-authority-uses-the-values)); the user wants to be able to set it (user, 2026-11-18). Rejected: keep refusing it (the check until 2026-11-18), which forbids a rule the models run | this file |
 | The default rule per species comes from `GetInitialHCRData` on every request (initial biomass and F removed from the protocol 2026-12-18) (`GET …/initial-hcr-data`, `GET …/experiment-options`); the form is never filled from a stored copy | The controller owns the defaults (agreed with the controller team, 2026-11-20); the values change when Ecopath's file is regenerated | [ADR 0027](../../decisions/0027-hcr-initial-data-and-defaults-from-the-controller.md) |
 | A new rule row is prefilled with the entry's default; a saved configuration and an experiment hold the user's numbers, never "the default" | Past runs and saved configurations must not change when the controller's file does (ADR 0018) | [ADR 0027](../../decisions/0027-hcr-initial-data-and-defaults-from-the-controller.md) |
@@ -156,8 +158,19 @@ without case); one problem and nothing changes. The 422 lists every problem in
 `details.problems` and the eligible entries in `details.eligible`.
 
 **Stored form.** `rules` holds `species_code`, `life_stage` (the contract's
-spelling, `""` when none), `biomass_limit_kg`, `biomass_base_kg`, `f_max`:
-the same objects an experiment's request stores and the controller is sent.
+spelling, `""` when none), `biomass_limit_kg`, `biomass_base_kg`, `f_max`
+and, when given, `start_year` (since 2026-12-18; older rules have no key): the
+same objects an experiment's request stores and the controller is sent.
+
+**`start_year` (built 2026-12-18).** The season the rule applies from, for
+example 2025. The controller passes it to the fisheries authority unchanged;
+the fisheries authority does not read it yet (**Read from source**,
+SURIMI-controller `7b46807`, SURIMI-fisheries-authority `797aaf6`), so today
+every rule applies from the start whatever the year. On an experiment a given
+year must lie within the run, or the 422 says
+`start_year 2017 for HKE adult is outside the run (2013 to 2016)` (an end of
+2017-01-01 simulates up to 2016); a clone is checked again with its own end
+date.
 
 **Defaults from the controller (ADR 0027, built 2026-11-23).** A user with no
 configuration starts with no rules. When they add a species, its row is
@@ -305,7 +318,7 @@ erDiagram
         uuid owner_id FK "not null"
         text scenario_name
         text name "1 to 100, unique per owner and scenario without case"
-        jsonb rules "array of species_code, life_stage, biomass_limit_kg, biomass_base_kg, f_max"
+        jsonb rules "array of species_code, life_stage, biomass_limit_kg, biomass_base_kg, f_max, start_year (optional)"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -346,13 +359,14 @@ its snapshot). Migration `0008_initial_hcr_snapshots`, 2026-11-23.
 | GET | `/api/v1/scenarios/{name}/hcr-configurations/{id}` | owner | — | `HcrConfigurationOut` | 404 |
 | PUT | `/api/v1/scenarios/{name}/hcr-configurations/{id}` | owner | `{name, rules: [HcrIn]}` | `HcrConfigurationOut` | 404, 409, 422 |
 | DELETE | `/api/v1/scenarios/{name}/hcr-configurations/{id}` | owner | — | 204 | 404 |
+| GET | `/api/v1/admin/hcr-configurations?scenario_name=&owner_id=&page=1&size=50` | admin | — | `{items: [HcrConfigurationOut + owner_id, owner_username, catalog_read], total, page, size}`, by username, scenario and name; `size` 1 to 200 (ADR 0031) | 403, 422 |
 | GET | `/api/v1/scenarios/{name}/initial-hcr-data` | any | — | `InitialHcrDataOut`: `scenario_name`, `snapshot_id`, `first_seen_at`, `entries[]` (see [Initial HCR data](#initial-hcr-data)); recorded as a snapshot when new | 404, 502 (no file for the scenario), 504 |
 | GET | `/api/v1/scenarios/{name}/initial-hcr-data/history` | any | — | `{scenario_name, snapshots: [{id, content_hash, entry_count, first_seen_at}]}`, newest first | 404 |
 | GET | `/api/v1/scenarios/{name}/initial-hcr-data/history/{snapshot_id}` | any | — | `InitialHcrDataOut`, today's names | 404 (also a snapshot of another scenario) |
-| GET | `/api/v1/experiments/{id}/initial-hcr-data` | owner or admin | — | `{experiment_id, initial_hcr_data: InitialHcrDataOut, rules: [{…rule, default_biomass_limit_kg, default_biomass_base_kg, default_f_max, changed_from_default}]}` | 404 (not theirs, or no snapshot) |
+| GET | `/api/v1/experiments/{id}/initial-hcr-data` | owner or admin | — | `{experiment_id, initial_hcr_data: InitialHcrDataOut, rules: [{…rule, start_year, default_biomass_limit_kg, default_biomass_base_kg, default_f_max, changed_from_default}]}` (`start_year` is not compared) | 404 (not theirs, or no snapshot) |
 
 `HcrIn`: `species_code`, `life_stage` (default `""`), `biomass_limit_kg`,
-`biomass_base_kg` (kilograms), `f_max`. `HcrConfigurationOut`: `id`,
+`biomass_base_kg` (kilograms), `f_max`, `start_year` (optional, default null). `HcrConfigurationOut`: `id`,
 `scenario_name`, `name`, `rules` (each `HcrIn` plus `eligible`, `kind`,
 `species_name`, `members`; `functional_group` deprecated, null), `created_at`,
 `updated_at`. A rule on a functional group names its code (`species_code =
@@ -364,7 +378,7 @@ its snapshot). Migration `0008_initial_hcr_snapshots`, 2026-11-23.
 
 | Area | File | Change |
 | --- | --- | --- |
-| Backend | `src/surimi_backend/hcr/` (`models.py`, `schemas.py`, `service.py`, `router.py`) | `HcrConfiguration`, `HcrConfigurationIn`/`Out`, `validate_rules` (shared with experiments) |
+| Backend | `src/surimi_backend/hcr/` (`models.py`, `schemas.py`, `service.py`, `router.py`) | `HcrConfiguration`, `HcrConfigurationIn`/`Out`, `validate_rules` (shared with experiments); `admin_router`, `all_configurations`, `AdminHcrConfigurationOut` (ADR 0031) |
 | Backend | `src/surimi_backend/migrations/versions/20261116_0007_hcr_configurations.py` | The table, its index and checks |
 | Backend | `src/surimi_backend/experiments/` (`options.py`, `service.py`, `schemas.py`) | `hcr_configuration_id` on submit; configurations and every contract species in the form's options |
 | Backend | `src/surimi_backend/catalog/species_import.py` | Codes in use read from the configurations' `jsonb` |
@@ -373,10 +387,10 @@ its snapshot). Migration `0008_initial_hcr_snapshots`, 2026-11-23.
 | Backend | `integrations/controller/` (`base.py`, `grpc_client.py`, `fake.py`, `fake_initial_state/`) | `get_initial_hcr_data` → `InitialHcrData`; the fake serves a copy of Ecopath's file |
 | Backend | `catalog/` (`scenario_catalog.py`, `service.py`) | `name_entries`; `initial_hcr_data`, `require_scenario` |
 | Backend | `experiments/` (`options.py`, `service.py`, `router.py`, `schemas.py`) | Defaults in the options, snapshot at submit, `GET …/{id}/initial-hcr-data` |
-| Proto | `packages/proto` | Pin `6b2079ac565b…` (SURIMI-protocol `7d0953e`) |
-| Console | `console/static/` | Configuration picker, Save, Save as new, Delete; species added to the rules list from a dropdown of every contract species; a new row prefilled with the controller's default, shown under each input, with "Reset to default" |
-| Bruno | `api/hcr-configurations/*`, `api/initial-hcr-data/*`, `api/experiments/get experiment initial hcr data.yml`, `controller/GetInitialHCRData.yml` | Requests |
-| Frontend (phase 10) | HCR editor in the experiment form | Configuration picker; table in tonnes of every contract species, only eligible ones editable, a new row prefilled with the controller's default (`default_*` in the options) and a reset to it; a note on a row whose base is at or below its limit (all-or-nothing at the limit); one shared helper turns typed tonnes into kg for the API and kg into rounded tonnes for display (ADR 0022) |
+| Proto | `packages/proto` | Pin `dd4fdb16049a…` (SURIMI-protocol `d1a9b18`, 2026-12-18: `start_year`, initial values removed) |
+| Console | `console/static/` | Configuration picker, Save, Save as new, Delete; species added to the rules list from a dropdown of every contract species; a new row prefilled with the controller's default, shown under each input, with "Reset to default"; an optional **Start year** per rule (blank: from the start), not touched by the reset. **Harvest control rules** tab (`#/hcr`): your configurations in every scenario or one, with Edit (name, limit, base, F max, start year, remove, add an eligible entry), Delete and New configuration; new rows start empty there. Admins can switch to every user's, read only |
+| Bruno | `api/hcr-configurations/*`, `api/admin/hcr-configurations/get all hcr configurations.yml`, `api/initial-hcr-data/*`, `api/experiments/get experiment initial hcr data.yml`, `controller/GetInitialHCRData.yml` | Requests |
+| Frontend (phase 10) | HCR editor in the experiment form | Configuration picker; table in tonnes of every contract species, only eligible ones editable, a new row prefilled with the controller's default (`default_*` in the options) and a reset to it; an optional start year per rule, kept when a saved configuration is re-saved (`savedRulesForOptions` in `initialRules.ts` drops it today); a note on a row whose base is at or below its limit (all-or-nothing at the limit); one shared helper turns typed tonnes into kg for the API and kg into rounded tonnes for display (ADR 0022) |
 
 ---
 
@@ -431,3 +445,6 @@ console's configuration picker not yet used in a browser.
   allow only `BFT`, `BOG`, `HKE` adult and juvenile, `MUT` adult and `PIL`
   adult in `northwestern_med`. (controller team)
 - Per life stage or per species for `ANE`, `HKE`, `MUT`, `PIL`? (controller team)
+- `start_year`: what applies before it (no HCR, or the initial quota?), may a
+  species have several rules for different years, and does 0 mean "from the
+  start"? The fisheries authority does not read it yet (2026-12-18). (controller team)

@@ -38,7 +38,8 @@ class ExperimentIn(BaseModel):
     harvest_control_rules: list[HcrIn] | None = Field(
         default=None,
         description="Biomass in kg, sent as given. Omitted: the rules of hcr_configuration_id, "
-        "or none. An empty list sends none",
+        "or none. An empty list sends none. A rule's optional start_year must lie within the "
+        "run",
         examples=[
             [
                 {
@@ -47,6 +48,7 @@ class ExperimentIn(BaseModel):
                     "biomass_limit_kg": 4000000,
                     "biomass_base_kg": 16000000,
                     "f_max": 0.3,
+                    "start_year": 2015,
                 }
             ]
         ],

@@ -6,6 +6,87 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-18 — Admins read every user's configurations
+
+Asked by the user on 2026-12-18 ("make the admin able to see all users' harvest
+control rules"). Recorded as [ADR 0031](../../decisions/0031-admins-read-every-users-hcr-configurations.md),
+which amends the "no admin routes" of ADR 0024.
+
+- **Backend.** `hcr/router.py`: `admin_router`,
+  `GET /api/v1/admin/hcr-configurations` (admin only; optional
+  `scenario_name`, `owner_id`; paged with `page` from 1 and `size` 1 to 200,
+  default 50, asked by the user the same day), registered in `main.py`.
+  `hcr/schemas.py`: `AdminHcrConfigurationOut` (`HcrConfigurationOut` plus
+  `owner_id`, `owner_username`, `catalog_read`) and
+  `AdminHcrConfigurationPage` (`items`, `total`, `page`, `size`, as the
+  species and audit lists). Order: username, scenario, name, then id; only
+  the page's scenarios have their catalog read.
+  `hcr/service.py`: `all_configurations` (by username, scenario and name; a
+  scenario whose catalog cannot be read, unknown or controller down, is still
+  listed with `catalog_read: false`); `rule_out` accepts no catalog. The owner
+  routes are unchanged: an admin still gets 404 on someone else's.
+- **Console.** The new Harvest control rules tab (backend-console changelog)
+  shows the list to admins, read only.
+- **Tests.** `test_hcr.py::test_an_admin_reads_every_users_configurations`:
+  members 403, anonymous 401; order; `start_year` and names returned; a
+  configuration of a scenario the controller does not have (`gone_sea`,
+  inserted by SQL) listed with `catalog_read: false`; both filters, alone and
+  together; pages of 3 (the same order cut in pieces, `total` on every page,
+  empty past the end) and a page of a filtered list; bad filter, page and
+  size values 422; the admin still gets 404 on GET, PUT and
+  DELETE of someone else's. `test_no_admin_or_old_routes` renamed
+  `test_no_defaults_or_old_routes`.
+- **Docs.** ADR 0031, the ADR index and ADR 0024's status; this README
+  (Decisions, API, Where the changes are); `docs/database/README.md` (the
+  admin query and its count use no index unfiltered); CLAUDE.md; Bruno
+  `api/admin/hcr-configurations/get all hcr configurations.yml`.
+- **Checked.** Ruff, format, mypy strict clean; 360 tests pass with Docker
+  (integration included; `AWS_SHARED_CREDENTIALS_FILE` and `AWS_CONFIG_FILE`
+  pointed at missing files, because botocore cannot parse the local
+  `~/.aws/credentials`, which is not ours). Not run against the develop
+  server.
+
+---
+
+## 2026-12-18 — Optional `start_year` per rule
+
+Asked by the user on 2026-12-18: SURIMI-protocol #121 added
+`TargetFishingMortality.start_year`, the season a rule applies from (a year
+such as 2025). Optional, because a submission form may not set it per species.
+Backend, and (same day, asked by the user) a Start year input per rule in the
+backend console (see its changelog); the frontend is unchanged.
+
+- **Protocol.** `packages/proto` re-pinned to
+  `dd4fdb16049a400ca2f9ffe73139d109` (SURIMI-protocol `d1a9b18`) and
+  regenerated. The diff also brings `currency` → `currency_code` (#119, #120;
+  nothing of ours reads those messages) and drops `InitialHCRData` fields 2
+  and 3 (no longer read since the entry below).
+- **Backend.** `hcr/schemas.py`: `HcrIn` and `HcrRuleOut` gain
+  `start_year: int | None` (1 to 9999). `hcr/service.py`: stored only when
+  given, returned as null otherwise. `experiments/service.py` `build_request`:
+  a given year outside the run (scenario start year to the year of the last
+  simulated month) is a 422 naming the rule; clones are checked again.
+  `integrations/controller/base.py`, `mapping.py`, `grpc_client.py`: sent on
+  `TargetFishingMortality.start_year` when set, left unset otherwise.
+  `initial_hcr`: `GET /experiments/{id}/initial-hcr-data` returns each rule's
+  `start_year` (not compared with the default).
+- **Tests.** `test_hcr.py` (saved, returned, cleared, bounds),
+  `test_experiments.py` (stored, sent, outside the run, clone, from a
+  configuration), `test_initial_hcr.py`, `test_grpc_client.py` (sent, unset
+  when None), `test_fake_controller.py` (mapping, old requests without the
+  key).
+- **Checked.** Ruff, format, mypy strict clean; **359 tests pass**, integration
+  included, 2026-12-18 (run with the local `~/.aws` files pointed away, see
+  the entry below). Re-running `generate.py` gives no further diff. Frontend
+  `npm run build` passes, frontend files unchanged. Not run against a
+  controller: the fisheries authority does not read `start_year` yet
+  (ISSUES.md).
+- **Docs.** README (Decisions, stored form, API, open questions, frontend
+  phase 10), experiments README, ARCHITECTURE, ISSUES (new item), Bruno
+  (`api/hcr-configurations` post and put, `api/experiments/post experiment`).
+
+---
+
 ## 2026-12-18 — Initial biomass and F removed from the initial HCR data
 
 SURIMI-protocol #121 (`d1a9b18`, 2026-12-18) removed `initial_biomass` and

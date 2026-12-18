@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from surimi.v1 import species_pb2 as surimi_dot_v1_dot_species__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1dsurimi/v1/species_price.proto\x12\tsurimi.v1\x1a\x17surimi/v1/species.proto\"\x80\x01\n\x0cSpeciesPrice\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12\x15\n\rcategory_code\x18\x02 \x01(\t\x12\x13\n\x0bmarket_code\x18\x03 \x01(\t\x12\r\n\x05price\x18\x04 \x01(\x01\x12\x10\n\x08\x63urrency\x18\x05 \x01(\t\"F\n\x13SpeciesPriceSummary\x12/\n\x0especies_prices\x18\x01 \x03(\x0b\x32\x17.surimi.v1.SpeciesPriceB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1dsurimi/v1/species_price.proto\x12\tsurimi.v1\x1a\x17surimi/v1/species.proto\"\x85\x01\n\x0cSpeciesPrice\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12\x15\n\rcategory_code\x18\x02 \x01(\t\x12\x13\n\x0bmarket_code\x18\x03 \x01(\t\x12\r\n\x05price\x18\x04 \x01(\x01\x12\x15\n\rcurrency_code\x18\x05 \x01(\t\"F\n\x13SpeciesPriceSummary\x12/\n\x0especies_prices\x18\x01 \x03(\x0b\x32\x17.surimi.v1.SpeciesPriceB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,7 +34,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n\021eu.project.surimi\252\002\013Grpc.Surimi'
   _globals['_SPECIESPRICE']._serialized_start=70
-  _globals['_SPECIESPRICE']._serialized_end=198
-  _globals['_SPECIESPRICESUMMARY']._serialized_start=200
-  _globals['_SPECIESPRICESUMMARY']._serialized_end=270
+  _globals['_SPECIESPRICE']._serialized_end=203
+  _globals['_SPECIESPRICESUMMARY']._serialized_start=205
+  _globals['_SPECIESPRICESUMMARY']._serialized_end=275
 # @@protoc_insertion_point(module_scope)

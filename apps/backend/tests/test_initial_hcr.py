@@ -214,6 +214,7 @@ def test_an_experiment_points_to_its_snapshot_and_compares_rules(
             "biomass_limit_kg": 15983.46,
             "biomass_base_kg": 63933.859,
             "f_max": HKE_ADULT_DEFAULT["f_max"],
+            "start_year": 2013,
         },
         {
             "species_code": "PIL",
@@ -235,7 +236,8 @@ def test_an_experiment_points_to_its_snapshot_and_compares_rules(
     own = _get(api, maria, path)
     assert own["initial_hcr_data"]["snapshot_id"] == live["snapshot_id"]
     compared = {r["species_code"]: r for r in own["rules"]}
-    assert compared["HKE"]["changed_from_default"] is False
+    assert compared["HKE"]["changed_from_default"] is False  # start_year is not compared
+    assert (compared["HKE"]["start_year"], compared["PIL"]["start_year"]) == (2013, None)
     assert compared["PIL"]["changed_from_default"] is True
     assert compared["PIL"]["default_f_max"] == pytest.approx(0.6974325776100159)
 

@@ -142,6 +142,11 @@ label.check { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.
 label.check input { width: auto; margin: 0; }
 table.hcr td { vertical-align: middle; }
 input.num { width: 8.5rem; margin: 0; padding: 0.35rem 0.5rem; }
+input.num.year { width: 6.5rem; }
+.hcr-box h4 { margin-top: 0; }
+.hcr-box .actions { margin: 0.75rem 0 0; align-items: center; }
+.hcr-box .actions select { width: auto; max-width: 28rem; }
+#hcr-list { gap: 1rem; }
 td > input[type="checkbox"] { width: auto; margin: 0; }
 .small-button { padding: 0.25rem 0.6rem; font-size: 0.875rem; }
 

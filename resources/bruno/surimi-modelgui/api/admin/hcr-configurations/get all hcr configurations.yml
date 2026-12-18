@@ -1,0 +1,34 @@
+info:
+  name: get all hcr configurations
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{apiUrl}}/api/v1/admin/hcr-configurations?scenario_name=northwestern_med&page=1&size=50"
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: false
+  maxRedirects: 5
+
+docs: |-
+  # get all hcr configurations
+
+  One page of every user's configurations with their rules (biomass in kg),
+  by username, scenario and name: `{items, total, page, size}`, `items`
+  empty past the last page. Each item has `owner_id`, `owner_username` and
+  `catalog_read`: `false` when the scenario's catalog could not be read (a
+  scenario the controller no longer has, or the controller down); the
+  stored values are still listed, but `eligible`, `kind` and `species_name`
+  are then unknown. Read only (ADR 0031). Member: `403`.
+
+  ## Query
+
+  | Parameter | Meaning |
+  | --- | --- |
+  | `scenario_name` | Only this scenario's (optional) |
+  | `owner_id` | Only this user's (optional, a user id) |
+  | `page`, `size` | From 1; `size` 1 to 200, default 50 |

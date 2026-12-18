@@ -116,6 +116,16 @@ async def build_request(
             else ""
         )
         problems += [f"{p} (eligible: {hcr.describe(entries)}){where}" for p in rule_problems]
+    # A rule's start_year must be a season the run simulates: from the scenario's
+    # start year to the year of the last simulated month (an end of 2017-01-01
+    # simulates up to December 2016).
+    first, last = (start.year if start else 1), (end - timedelta(seconds=1)).year
+    problems += [
+        f"start_year {r['start_year']} for {hcr.label(r['species_code'], r['life_stage'])} "
+        f"is outside the run ({first} to {last})"
+        for r in sent
+        if "start_year" in r and not first <= r["start_year"] <= last
+    ]
     if problems:
         raise InvalidInputError("; ".join(problems), details={"problems": problems})
     return {

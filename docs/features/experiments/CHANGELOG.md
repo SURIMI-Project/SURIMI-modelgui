@@ -6,6 +6,18 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-18 — Rules may carry a `start_year`
+
+`experiments/service.py` `build_request`: a rule's optional `start_year` is
+kept in `experiments.request` and sent to the controller; a year outside the
+run (scenario start year to the year of the last simulated month) is a 422,
+`start_year 2017 for HKE adult is outside the run (2013 to 2016)`. Omitted,
+nothing is filled in or sent. Clones and configuration rules go through the
+same check. Detail and checks in the
+[harvest control rules changelog](../harvest-control-rules/CHANGELOG.md).
+
+---
+
 ## 2026-12-18 — Options no longer carry the initial biomass and F
 
 `experiments/options.py`, `experiments/schemas.py`: `species[]` of

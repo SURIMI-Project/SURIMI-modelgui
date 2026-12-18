@@ -105,15 +105,25 @@ def test_mapping_passes_kg_through_with_the_contract_spelling() -> None:
                     "biomass_limit_kg": 4_000_500.0,
                     "biomass_base_kg": 16_000_000,
                     "f_max": 0.3,
-                }
+                },
+                # HKE above has no start_year (not given, or stored before 2026-12-18).
+                {
+                    "species_code": "PIL",
+                    "life_stage": "adult",
+                    "biomass_limit_kg": 9_000_000,
+                    "biomass_base_kg": 30_000_000,
+                    "f_max": 0.25,
+                    "start_year": 2015,
+                },
             ],
         },
     )
-    [rule] = sub.target_fishing_mortalities
+    rule, later = sub.target_fishing_mortalities
     assert (rule.biomass_limit_kg, rule.biomass_base_kg, rule.f_max) == (
         4_000_500.0,
         16_000_000.0,
         0.3,
     )
     assert (rule.species_code, rule.life_stage) == ("HKE", "adult")
+    assert (rule.start_year, later.start_year) == (None, 2015)
     assert sub.climate_scenario == "RCP_4.5"

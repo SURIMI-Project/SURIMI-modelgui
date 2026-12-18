@@ -21,6 +21,34 @@ What changed and why. Link to the feature folder.
 
 ## 2026-12-18
 
+### Feature — Harvest control rules tab in the console; admins read everyone's
+
+The backend console has a **Harvest control rules** tab: your saved
+configurations in every scenario, which you can edit (name, limits, bases,
+F max, start years, add or remove entries), delete or create. Admins can also
+list every user's configurations, read only and a page at a time, through
+the new `GET /api/v1/admin/hcr-configurations` (filters `scenario_name`,
+`owner_id`; `page`, `size`;
+[ADR 0031](decisions/0031-admins-read-every-users-hcr-configurations.md)).
+Owners still are the only ones who change their configurations. See the
+[backend console](features/backend-console/CHANGELOG.md) and
+[harvest control rules](features/harvest-control-rules/CHANGELOG.md) changelogs.
+
+> **Deploying this:** backend image only; no migration, no setting.
+
+### Feature — Optional start year on harvest control rules
+
+A rule can say from which fishing season it applies (`start_year`, for
+example 2025), in HCR configurations and on experiment submit; it is sent to
+the controller. Optional: without it the rule applies from the start of the
+run. A year outside the run is refused. The fisheries authority does not
+apply it yet (ISSUES.md), so today it has no effect on a run. See the
+[harvest control rules CHANGELOG](features/harvest-control-rules/CHANGELOG.md).
+
+> **Deploying this:** backend only; no migration (rules are `jsonb`). Needs a
+> controller built on SURIMI-protocol #121 (SURIMI-controller `7b46807`,
+> image 1.0.26) for the year to arrive; an older one ignores the field.
+
 ### Change — Initial biomass and F no longer served
 
 The controller team removed the initial biomass and fishing mortality from

@@ -24,14 +24,14 @@ class Sale(_message.Message):
     def __init__(self, species: _Optional[_Union[_species_pb2.Species, _Mapping]] = ..., fleet_segment: _Optional[_Union[_fleet_segment_pb2.FleetSegment, _Mapping]] = ..., quantity: _Optional[float] = ..., category_code: _Optional[str] = ..., value: _Optional[float] = ...) -> None: ...
 
 class MarketSales(_message.Message):
-    __slots__ = ("market_code", "currency", "sales")
+    __slots__ = ("market_code", "currency_code", "sales")
     MARKET_CODE_FIELD_NUMBER: _ClassVar[int]
-    CURRENCY_FIELD_NUMBER: _ClassVar[int]
+    CURRENCY_CODE_FIELD_NUMBER: _ClassVar[int]
     SALES_FIELD_NUMBER: _ClassVar[int]
     market_code: str
-    currency: str
+    currency_code: str
     sales: _containers.RepeatedCompositeFieldContainer[Sale]
-    def __init__(self, market_code: _Optional[str] = ..., currency: _Optional[str] = ..., sales: _Optional[_Iterable[_Union[Sale, _Mapping]]] = ...) -> None: ...
+    def __init__(self, market_code: _Optional[str] = ..., currency_code: _Optional[str] = ..., sales: _Optional[_Iterable[_Union[Sale, _Mapping]]] = ...) -> None: ...
 
 class SalesSummary(_message.Message):
     __slots__ = ("market_sales",)

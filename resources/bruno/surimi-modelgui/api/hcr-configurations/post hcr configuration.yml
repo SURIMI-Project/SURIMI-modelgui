@@ -12,7 +12,7 @@ http:
       {
         "name": "Cautious hake and tuna",
         "rules": [
-          {"species_code": "HKE", "life_stage": "adult", "biomass_limit_kg": 4000000, "biomass_base_kg": 16000000, "f_max": 0.3},
+          {"species_code": "HKE", "life_stage": "adult", "biomass_limit_kg": 4000000, "biomass_base_kg": 16000000, "f_max": 0.3, "start_year": 2013},
           {"species_code": "BFT", "life_stage": "", "biomass_limit_kg": 364376, "biomass_base_kg": 1457504, "f_max": 0.622}
         ]
       }
@@ -39,7 +39,9 @@ docs: |-
   yours for the scenario (compared without case). `rules` may be empty. Biomass
   in kg: `0 < biomass_limit_kg ≤ 3.3e12`, `0 < biomass_base_kg ≤ 3.3e12`,
   `0 < f_max ≤ 100`; a base at or below the limit is accepted (the rule is
-  then all-or-nothing at the limit);
+  then all-or-nothing at the limit); optional `start_year` (1 to 9999, the
+  season the rule applies from; omitted or null: from the start, returned as
+  null);
   one rule per entry (life stage compared without case; the contract's
   spelling is stored). Stores `hcrConfigurationId`.
 

@@ -216,6 +216,8 @@ def submit_request(
                     biomass_limit=t.biomass_limit_kg,
                     biomass_base=t.biomass_base_kg,
                     f_max=t.f_max,
+                    # None: left unset, so proto3 sends nothing (reads back as 0).
+                    start_year=t.start_year or 0,
                 )
                 for t in submission.target_fishing_mortalities
             ]

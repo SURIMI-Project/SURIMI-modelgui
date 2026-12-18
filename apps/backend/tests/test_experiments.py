@@ -376,6 +376,80 @@ def test_a_saved_configuration_is_used_by_id(
     assert w.client.post("/api/v1/experiments", json=theirs, headers=nikos).status_code == 404
 
 
+def test_a_rule_start_year_is_kept_checked_and_sent(
+    make_world: Callable[..., World], users: Callable[..., User]
+) -> None:
+    # northwestern_med starts 2013-01-01; an end of 2017-01-01 simulates up to
+    # December 2016, so a rule may start in 2013 to 2016.
+    w = make_world()
+    users("maria")
+    h = bearer(w.client, "maria")
+    to_2017 = "2017-01-01T00:00:00Z"
+    rules = [{**RULES[0], "start_year": 2016}, RULES[1]]
+    created = w.client.post(
+        "/api/v1/experiments",
+        json=body(end_date_time=to_2017, harvest_control_rules=rules),
+        headers=h,
+    )
+    assert created.status_code == 202, created.text
+    e = created.json()
+    stored = w.client.get(f"/api/v1/experiments/{e['id']}", headers=h).json()["request"]
+    assert stored["harvest_control_rules"][0]["start_year"] == 2016
+    assert "start_year" not in stored["harvest_control_rules"][1]  # omitted: not invented
+
+    assert w.dispatch() == 1
+    sent = w.fake.submissions[e["id"]]
+    assert [(t.species_code, t.start_year) for t in sent.target_fishing_mortalities] == [
+        ("HKE", 2016),
+        ("PIL", None),
+    ]
+
+    # A season the run does not simulate is refused, naming the rule.
+    for year, end, run in (
+        (2012, to_2017, "2013 to 2016"),
+        (2017, to_2017, "2013 to 2016"),
+        (2014, "2014-01-01T00:00:00Z", "2013 to 2013"),
+    ):
+        refused = w.client.post(
+            "/api/v1/experiments",
+            json=body(end_date_time=end, harvest_control_rules=[{**RULES[0], "start_year": year}]),
+            headers=h,
+        )
+        assert refused.status_code == 422, (year, end)
+        assert (
+            f"start_year {year} for HKE adult is outside the run ({run})"
+            in refused.json()["error"]["details"]["problems"]
+        )
+    zero = body(harvest_control_rules=[{**RULES[0], "start_year": 0}])
+    assert w.client.post("/api/v1/experiments", json=zero, headers=h).status_code == 422
+
+    # A clone is checked again: an earlier end leaves 2016 outside the run.
+    clone = w.client.post(
+        f"/api/v1/experiments/{e['id']}/clone",
+        json={"end_date_time": "2015-01-01T00:00:00Z"},
+        headers=h,
+    )
+    assert clone.status_code == 422
+    assert "start_year 2016 for HKE adult is outside the run (2013 to 2014)" in clone.text
+
+    # A saved configuration's year is used as saved.
+    url = "/api/v1/scenarios/northwestern_med/hcr-configurations"
+    saved = w.client.post(
+        url, json={"name": "Hake from 2014", "rules": [{**RULES[0], "start_year": 2014}]}, headers=h
+    ).json()
+    without_rules = {
+        k: v for k, v in body(end_date_time=to_2017).items() if k != "harvest_control_rules"
+    }
+    from_saved = w.client.post(
+        "/api/v1/experiments",
+        json={**without_rules, "hcr_configuration_id": saved["id"]},
+        headers=h,
+    )
+    assert from_saved.status_code == 202, from_saved.text
+    detail = w.client.get(f"/api/v1/experiments/{from_saved.json()['id']}", headers=h).json()
+    assert detail["request"]["harvest_control_rules"][0]["start_year"] == 2014
+
+
 def test_events_are_polled_from_a_cursor_and_scoped(
     make_world: Callable[..., World], users: Callable[..., User]
 ) -> None:

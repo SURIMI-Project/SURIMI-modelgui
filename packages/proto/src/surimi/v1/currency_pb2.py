@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18surimi/v1/currency.proto\x12\tsurimi.v1\"\x18\n\x08\x43urrency\x12\x0c\n\x04\x63ode\x18\x01 \x01(\tB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18surimi/v1/currency.proto\x12\tsurimi.v1\"!\n\x08\x43urrency\x12\x15\n\rcurrency_code\x18\x01 \x01(\tB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -33,5 +33,5 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n\021eu.project.surimi\252\002\013Grpc.Surimi'
   _globals['_CURRENCY']._serialized_start=39
-  _globals['_CURRENCY']._serialized_end=63
+  _globals['_CURRENCY']._serialized_end=72
 # @@protoc_insertion_point(module_scope)

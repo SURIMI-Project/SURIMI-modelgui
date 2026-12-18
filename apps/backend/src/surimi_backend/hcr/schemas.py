@@ -15,6 +15,15 @@ from surimi_backend.catalog.schemas import DEPRECATED, KIND_DESCRIPTION, EntryKi
 # valid all-or-nothing rule in the fisheries authority (see the HCR README).
 MAX_BIOMASS_KG = 3.3e12
 MAX_F = 100.0
+# `start_year` (SURIMI-protocol #121, 2026-12-18): `int32`, `gt: 0`. A
+# calendar year; the run's own range is checked when an experiment is built.
+MAX_YEAR = 9999
+START_YEAR_DESCRIPTION = (
+    "The fishing season (calendar year, for example 2025) from which the rule applies. "
+    "Optional: omitted or null, it is not sent and the rule applies from the start of the "
+    "run. On an experiment it must lie within the run, from the scenario's start year to "
+    "the year of the last simulated month"
+)
 # More than any scenario has HCR-eligible entries (northwestern_med: 6).
 MAX_RULES = 200
 # Configurations per user and scenario: keeps the list answer small.
@@ -37,6 +46,13 @@ class HcrValues(BaseModel):
         examples=[16000000.0],
     )
     f_max: float = Field(gt=0, le=MAX_F, description="At most 100", examples=[0.3])
+    start_year: int | None = Field(
+        default=None,
+        ge=1,
+        le=MAX_YEAR,
+        description=START_YEAR_DESCRIPTION,
+        examples=[2025],
+    )
 
 
 class HcrIn(HcrValues):
@@ -56,6 +72,9 @@ class HcrRuleOut(BaseModel):
     biomass_limit_kg: float = Field(examples=[4000000.0])
     biomass_base_kg: float = Field(examples=[16000000.0])
     f_max: float = Field(examples=[0.3])
+    start_year: int | None = Field(
+        default=None, description=START_YEAR_DESCRIPTION, examples=[2025]
+    )
     eligible: bool = Field(
         description="False when the scenario's catalog no longer accepts an HCR for this "
         "entry; such a rule is kept but refused when an experiment is submitted",
@@ -117,3 +136,27 @@ class HcrConfigurationListOut(BaseModel):
         description="Yours for the scenario, by name; empty when you saved none (there are "
         "no scenario defaults, ADR 0024)"
     )
+
+
+class AdminHcrConfigurationOut(HcrConfigurationOut):
+    """A user's configuration as an admin sees it: read only (ADR 0031)."""
+
+    owner_id: uuid.UUID
+    owner_username: str | None = Field(examples=["bob"])
+    catalog_read: bool = Field(
+        description="false when the scenario's catalog could not be read (a scenario the "
+        "controller no longer has, or the controller unreachable): the stored values are "
+        "shown, but eligible, kind, species_name and members are then unknown (false, "
+        "species, null, empty)",
+        examples=[True],
+    )
+
+
+class AdminHcrConfigurationPage(BaseModel):
+    items: list[AdminHcrConfigurationOut] = Field(
+        description="One page of every user's configurations matching the filters, by "
+        "username, scenario and name; empty past the last page"
+    )
+    total: int = Field(description="All that match the filters, on every page", examples=[132])
+    page: int = Field(examples=[1])
+    size: int = Field(examples=[50])

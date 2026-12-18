@@ -25,7 +25,8 @@ class HcrConfiguration(Base):
     scenario_name: Mapped[str] = mapped_column(Text)
     name: Mapped[str] = mapped_column(Text)
     # A list of objects with species_code (the contract's spelling), life_stage,
-    # biomass_limit_kg, biomass_base_kg and f_max, checked by hcr.schemas.HcrIn
+    # biomass_limit_kg, biomass_base_kg, f_max and, when given, start_year (since
+    # 2026-12-18; older rules have no key), checked by hcr.schemas.HcrIn
     # before every write: the API is the only writer.
     rules: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, default=list, server_default=text("'[]'::jsonb")

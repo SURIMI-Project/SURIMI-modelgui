@@ -16,16 +16,21 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from surimi_backend.catalog.schemas import ScenarioCatalogOut, SpeciesEntryOut
+from surimi_backend.catalog.service import CatalogService
 from surimi_backend.core.errors import ConflictError, InvalidInputError, NotFoundError
 from surimi_backend.hcr.models import HcrConfiguration
 from surimi_backend.hcr.schemas import (
     MAX_CONFIGURATIONS,
+    AdminHcrConfigurationOut,
+    AdminHcrConfigurationPage,
     HcrConfigurationIn,
     HcrConfigurationListOut,
     HcrConfigurationOut,
     HcrIn,
     HcrRuleOut,
 )
+from surimi_backend.integrations.controller.base import ControllerError
+from surimi_backend.users.models import User
 
 log = structlog.get_logger("surimi.hcr")
 
@@ -54,7 +59,8 @@ def validate_rules(
     catalog: ScenarioCatalogOut, rules: list[HcrIn]
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """The rules as stored and sent (the contract's spelling of each entry), and
-    one problem per entry that is not HCR-eligible or comes twice."""
+    one problem per entry that is not HCR-eligible or comes twice. `start_year`
+    is stored only when given; an experiment checks it against its run."""
     entries = eligible_entries(catalog)
     stored: list[dict[str, Any]] = []
     problems: list[str] = []
@@ -86,6 +92,7 @@ def validate_rules(
                     "biomass_limit_kg": rule.biomass_limit_kg,
                     "biomass_base_kg": rule.biomass_base_kg,
                     "f_max": rule.f_max,
+                    **({"start_year": rule.start_year} if rule.start_year is not None else {}),
                 }
             )
     return stored, problems
@@ -102,8 +109,11 @@ def _checked_rules(catalog: ScenarioCatalogOut, rules: list[HcrIn]) -> list[dict
     return stored
 
 
-def rule_out(rule: dict[str, Any], catalog: ScenarioCatalogOut) -> HcrRuleOut:
-    entries = {entry_key(s.species_code, s.life_stage): s for s in catalog.species}
+def rule_out(rule: dict[str, Any], catalog: ScenarioCatalogOut | None) -> HcrRuleOut:
+    """`catalog` None (unreadable) leaves the entry unknown: not eligible, a species."""
+    entries = (
+        {entry_key(s.species_code, s.life_stage): s for s in catalog.species} if catalog else {}
+    )
     entry = entries.get(entry_key(rule["species_code"], rule["life_stage"]))
     return HcrRuleOut(
         species_code=rule["species_code"],
@@ -111,6 +121,7 @@ def rule_out(rule: dict[str, Any], catalog: ScenarioCatalogOut) -> HcrRuleOut:
         biomass_limit_kg=rule["biomass_limit_kg"],
         biomass_base_kg=rule["biomass_base_kg"],
         f_max=rule["f_max"],
+        start_year=rule.get("start_year"),
         eligible=bool(entry and entry.hcr_eligible),
         kind=entry.kind if entry else "species",
         species_name=entry.name if entry else None,
@@ -227,3 +238,67 @@ async def remove(
     row = await get_configuration(db, owner_id, scenario_name, configuration_id)
     await db.delete(row)
     await db.commit()
+
+
+async def all_configurations(
+    db: AsyncSession,
+    catalog_service: CatalogService,
+    scenario_name: str | None,
+    owner_id: uuid.UUID | None,
+    *,
+    page: int,
+    size: int,
+) -> AdminHcrConfigurationPage:
+    """One page of every user's configurations, for admins to read (ADR 0031).
+    A scenario whose catalog cannot be read still lists its configurations,
+    marked `catalog_read` false, so a controller outage does not hide stored
+    data. Only the page's scenarios have their catalog read."""
+    conditions = []
+    if scenario_name is not None:
+        conditions.append(HcrConfiguration.scenario_name == scenario_name)
+    if owner_id is not None:
+        conditions.append(HcrConfiguration.owner_id == owner_id)
+    total = int(
+        await db.scalar(select(func.count()).select_from(HcrConfiguration).where(*conditions)) or 0
+    )
+    statement = (
+        select(HcrConfiguration, User.username)
+        .join(User, User.id == HcrConfiguration.owner_id)
+        .where(*conditions)
+        # The id last: a stable order, so no row moves between pages.
+        .order_by(
+            func.lower(User.username),
+            HcrConfiguration.scenario_name,
+            func.lower(HcrConfiguration.name),
+            HcrConfiguration.id,
+        )
+        .offset((page - 1) * size)
+        .limit(size)
+    )
+    rows = list((await db.execute(statement)).all())
+    catalogs: dict[str, ScenarioCatalogOut | None] = {}
+    for name in sorted({row.scenario_name for row, _ in rows}):
+        try:
+            catalogs[name] = await catalog_service.scenario_catalog(name)
+        except (NotFoundError, ControllerError) as exc:
+            log.warning("hcr.admin_catalog_unread", scenario=name, error=exc.code)
+            catalogs[name] = None
+    return AdminHcrConfigurationPage(
+        total=total,
+        page=page,
+        size=size,
+        items=[
+            AdminHcrConfigurationOut(
+                id=row.id,
+                scenario_name=row.scenario_name,
+                name=row.name,
+                rules=[rule_out(r, catalogs[row.scenario_name]) for r in row.rules],
+                created_at=row.created_at,
+                updated_at=row.updated_at,
+                owner_id=row.owner_id,
+                owner_username=username,
+                catalog_read=catalogs[row.scenario_name] is not None,
+            )
+            for row, username in rows
+        ],
+    )

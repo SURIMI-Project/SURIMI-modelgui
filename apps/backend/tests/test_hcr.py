@@ -167,6 +167,39 @@ def test_a_limit_at_or_above_the_base_is_accepted(
     ]
 
 
+def test_a_rule_may_carry_a_start_year(api: TestClient, users: Callable[..., User]) -> None:
+    # SURIMI-protocol #121 (2026-12-18): optional, a calendar year, > 0. A
+    # configuration has no end date, so only the field's bounds are checked here.
+    users("maria")
+    maria = bearer(api, "maria")
+    saved = api.post(
+        BASE,
+        json={"name": "Later hake", "rules": [{**HKE, "start_year": 2032}, BFT]},
+        headers=maria,
+    )
+    assert saved.status_code == 201, saved.text
+    read = api.get(f"{BASE}/{saved.json()['id']}", headers=maria).json()
+    assert [(r["species_code"], r["start_year"]) for r in read["rules"]] == [
+        ("HKE", 2032),
+        ("BFT", None),  # omitted: null, nothing invented
+    ]
+
+    # PUT replaces it like any other value; null clears it.
+    cleared = api.put(
+        f"{BASE}/{saved.json()['id']}",
+        json={"name": "Later hake", "rules": [{**HKE, "start_year": None}]},
+        headers=maria,
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["rules"][0]["start_year"] is None
+
+    for bad in (0, -1, 10_000, 2025.5, "soon"):
+        refused = api.post(
+            BASE, json={"name": "Bad", "rules": [{**HKE, "start_year": bad}]}, headers=maria
+        )
+        assert refused.status_code == 422, bad
+
+
 def test_names_are_unique_and_the_count_is_capped(
     api: TestClient, users: Callable[..., User], sql: Callable[..., list[Any]]
 ) -> None:
@@ -196,7 +229,7 @@ def test_names_are_unique_and_the_count_is_capped(
     assert "delete one first" in full.json()["error"]["message"]
 
 
-def test_no_admin_or_old_routes(
+def test_no_defaults_or_old_routes(
     api: TestClient, users: Callable[..., User], sql: Callable[..., list[Any]]
 ) -> None:
     users("root", Role.ADMIN)
@@ -213,3 +246,99 @@ def test_no_admin_or_old_routes(
         "WHERE table_name = 'hcr_configurations' AND column_name = 'rules'"
     ) == [("jsonb",)]
     assert sql("SELECT to_regclass('harvest_control_rules')") == [(None,)]
+
+
+ADMIN_BASE = "/api/v1/admin/hcr-configurations"
+
+
+def test_an_admin_reads_every_users_configurations(
+    api: TestClient, users: Callable[..., User], sql: Callable[..., list[Any]]
+) -> None:
+    """ADR 0031: admins read every user's configurations; members cannot, and
+    nothing about the owner-only routes changes."""
+    maria, nikos = users("maria"), users("nikos")
+    users("root", Role.ADMIN)
+    as_maria, as_nikos, admin = bearer(api, "maria"), bearer(api, "nikos"), bearer(api, "root")
+    anchovy = "/api/v1/scenarios/anchovy_bay/hcr-configurations"
+    assert (
+        api.post(
+            BASE,
+            json={"name": "Cautious", "rules": [{**HKE, "start_year": 2030}]},
+            headers=as_maria,
+        ).status_code
+        == 201
+    )
+    assert api.post(anchovy, json={"name": "Empty"}, headers=as_maria).status_code == 201
+    assert (
+        api.post(BASE, json={"name": "Tuna", "rules": [BFT]}, headers=as_nikos).status_code == 201
+    )
+    # A scenario the controller no longer has: listed, with catalog_read false.
+    sql(
+        "INSERT INTO hcr_configurations (id, owner_id, scenario_name, name, rules) "
+        "VALUES (gen_random_uuid(), :owner, 'gone_sea', 'Old', CAST(:rules AS jsonb))",
+        owner=nikos.id,
+        rules='[{"species_code": "HKE", "life_stage": "adult", "biomass_limit_kg": 1, '
+        '"biomass_base_kg": 2, "f_max": 0.1}]',
+    )
+
+    for headers in (as_maria, as_nikos):
+        assert api.get(ADMIN_BASE, headers=headers).status_code == 403
+    assert api.get(ADMIN_BASE).status_code == 401
+
+    listed = api.get(ADMIN_BASE, headers=admin)
+    assert listed.status_code == 200, listed.text
+    assert (listed.json()["total"], listed.json()["page"], listed.json()["size"]) == (4, 1, 50)
+    rows = listed.json()["items"]
+    assert [
+        (c["owner_username"], c["scenario_name"], c["name"], c["catalog_read"]) for c in rows
+    ] == [
+        ("maria", "anchovy_bay", "Empty", True),
+        ("maria", "northwestern_med", "Cautious", True),
+        ("nikos", "gone_sea", "Old", False),
+        ("nikos", "northwestern_med", "Tuna", True),
+    ]
+    cautious = rows[1]
+    assert cautious["owner_id"] == str(maria.id)
+    assert (cautious["rules"][0]["start_year"], cautious["rules"][0]["eligible"]) == (2030, True)
+    assert cautious["rules"][0]["species_name"] == "European hake"
+    gone = rows[2]["rules"][0]
+    assert (gone["eligible"], gone["kind"], gone["species_name"]) == (False, "species", None)
+
+    by_scenario = api.get(ADMIN_BASE, params={"scenario_name": "northwestern_med"}, headers=admin)
+    assert [c["name"] for c in by_scenario.json()["items"]] == ["Cautious", "Tuna"]
+    assert by_scenario.json()["total"] == 2
+    by_owner = api.get(ADMIN_BASE, params={"owner_id": str(nikos.id)}, headers=admin)
+    assert [c["name"] for c in by_owner.json()["items"]] == ["Old", "Tuna"]
+    both = api.get(
+        ADMIN_BASE,
+        params={"owner_id": str(nikos.id), "scenario_name": "anchovy_bay"},
+        headers=admin,
+    )
+    assert both.json() == {"items": [], "total": 0, "page": 1, "size": 50}
+
+    # Pages: the same order cut in pieces; the total on every page; past the end empty.
+    pages = [
+        api.get(ADMIN_BASE, params={"page": n, "size": 3}, headers=admin).json() for n in (1, 2, 3)
+    ]
+    assert [[c["id"] for c in p["items"]] for p in pages] == [
+        [c["id"] for c in rows[:3]],
+        [rows[3]["id"]],
+        [],
+    ]
+    assert {p["total"] for p in pages} == {4}
+    filtered = api.get(
+        ADMIN_BASE,
+        params={"scenario_name": "northwestern_med", "page": 2, "size": 1},
+        headers=admin,
+    ).json()
+    assert ([c["name"] for c in filtered["items"]], filtered["total"]) == (["Tuna"], 2)
+    for bad in ({"page": 0}, {"size": 0}, {"size": 201}, {"page": "x"}):
+        assert api.get(ADMIN_BASE, params=bad, headers=admin).status_code == 422
+    assert api.get(ADMIN_BASE, params={"owner_id": "nope"}, headers=admin).status_code == 422
+    assert api.get(ADMIN_BASE, params={"scenario_name": "a b"}, headers=admin).status_code == 422
+
+    # Read only: the admin still cannot open, change or delete someone else's.
+    tuna = rows[3]["id"]
+    assert api.get(f"{BASE}/{tuna}", headers=admin).status_code == 404
+    assert api.put(f"{BASE}/{tuna}", json={"name": "Mine"}, headers=admin).status_code == 404
+    assert api.delete(f"{BASE}/{tuna}", headers=admin).status_code == 404

@@ -313,6 +313,28 @@ NW Med. Decide with the EwE team whether biomass is meant to be copied
 
 ---
 
+### `start_year` is accepted but not applied by the fisheries authority
+
+**Severity:** Medium — a user who sets a rule to start in, say, 2016 gets it from the first year of the run; nothing says so
+**Evidence:** Read from source 2026-12-18: SURIMI-protocol #121 (`d1a9b18`) adds `TargetFishingMortality.start_year` (`int32`, `gt: 0`); SURIMI-controller `7b46807` passes it on unchanged (only its own Blazor GUI sets and checks it); SURIMI-fisheries-authority `797aaf6` (1.0.7) never reads `StartYear` and has no protocol validation. Not run
+**Owner:** controller team (fisheries authority); us for the frontend
+**Where:** `QuotaCalculationService.cs` in SURIMI-fisheries-authority; our `hcr/`, `experiments/service.py` (built 2026-12-18), `apps/frontend` (phase 10)
+
+The backend stores and sends `start_year` when the user gives one and checks
+it against the run (2026-12-18), so our side is ready. Open questions for the
+controller team: what applies before `start_year` (no HCR, or the initial
+quota); may one species have several rules for different years; does 0 (not
+sent) mean "from the start"?
+
+The frontend (`initialRules.ts`, `savedRulesForOptions`) rebuilds saved rules
+from five known fields, so re-saving a configuration from the frontend drops a
+`start_year` set through the API. To fix in phase 10.
+
+**Fix:** the fisheries authority applies a rule from its `start_year`; to
+check it, compare the catch of two runs that differ only in `start_year`.
+
+---
+
 ### The controller does not enforce the protocol's validation rules
 
 **Severity:** Low — today our backend checks the same rules, and the one gap (`climate_scenario`) does no harm; it would break `aegean_sea` runs if a service started validating

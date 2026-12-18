@@ -24,14 +24,14 @@ class SaleStatistics(_message.Message):
     def __init__(self, species: _Optional[_Union[_species_pb2.Species, _Mapping]] = ..., fleet_segment: _Optional[_Union[_fleet_segment_pb2.FleetSegment, _Mapping]] = ..., quantity: _Optional[_Union[_double_statistics_pb2.DoubleStatistics, _Mapping]] = ..., category_code: _Optional[str] = ..., value: _Optional[_Union[_double_statistics_pb2.DoubleStatistics, _Mapping]] = ...) -> None: ...
 
 class MarketSalesStatistics(_message.Message):
-    __slots__ = ("market_code", "currency", "sales_statistics")
+    __slots__ = ("market_code", "currency_code", "sales_statistics")
     MARKET_CODE_FIELD_NUMBER: _ClassVar[int]
-    CURRENCY_FIELD_NUMBER: _ClassVar[int]
+    CURRENCY_CODE_FIELD_NUMBER: _ClassVar[int]
     SALES_STATISTICS_FIELD_NUMBER: _ClassVar[int]
     market_code: str
-    currency: str
+    currency_code: str
     sales_statistics: _containers.RepeatedCompositeFieldContainer[SaleStatistics]
-    def __init__(self, market_code: _Optional[str] = ..., currency: _Optional[str] = ..., sales_statistics: _Optional[_Iterable[_Union[SaleStatistics, _Mapping]]] = ...) -> None: ...
+    def __init__(self, market_code: _Optional[str] = ..., currency_code: _Optional[str] = ..., sales_statistics: _Optional[_Iterable[_Union[SaleStatistics, _Mapping]]] = ...) -> None: ...
 
 class SalesStatisticsSummary(_message.Message):
     __slots__ = ("market_sales_statistics",)

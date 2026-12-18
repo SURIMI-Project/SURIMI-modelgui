@@ -19,7 +19,8 @@ from surimi_backend.integrations.controller.base import (
 def to_submission(experiment_id: str, request: dict[str, Any]) -> ExperimentSubmission:
     """`request` is the `experiments.request` JSON: `scenario_name`,
     `end_date_time` (ISO 8601), `is_mse_run`, `climate_scenario` and
-    `harvest_control_rules` with `biomass_limit_kg`, `biomass_base_kg`, `f_max`."""
+    `harvest_control_rules` with `biomass_limit_kg`, `biomass_base_kg`, `f_max`
+    and, when given, `start_year` (requests stored before 2026-12-18 have none)."""
     return ExperimentSubmission(
         experiment_id=experiment_id,
         scenario_name=request["scenario_name"],
@@ -33,6 +34,7 @@ def to_submission(experiment_id: str, request: dict[str, Any]) -> ExperimentSubm
                 biomass_limit_kg=float(rule["biomass_limit_kg"]),
                 biomass_base_kg=float(rule["biomass_base_kg"]),
                 f_max=float(rule["f_max"]),
+                start_year=int(rule["start_year"]) if rule.get("start_year") else None,
             )
             for rule in request.get("harvest_control_rules", [])
         ),

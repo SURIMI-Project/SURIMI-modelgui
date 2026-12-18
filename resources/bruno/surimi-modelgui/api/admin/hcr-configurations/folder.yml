@@ -1,0 +1,15 @@
+info:
+  name: hcr-configurations
+  type: folder
+  seq: 7
+
+request:
+  auth: inherit
+
+docs: |-
+  # Harvest control rules (admin)
+
+  `/api/v1/admin/hcr-configurations`: every user's HCR configurations, read
+  only. Owners still change only their own, under
+  `api/hcr-configurations`. Design: `docs/features/harvest-control-rules/README.md`;
+  ADR 0031. Run `auth/post token` as an admin first.

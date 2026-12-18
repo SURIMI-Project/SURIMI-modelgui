@@ -9,16 +9,18 @@ from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 DESCRIPTOR: _descriptor.FileDescriptor
 
 class TargetFishingMortality(_message.Message):
-    __slots__ = ("species", "biomass_limit", "biomass_base", "f_max")
+    __slots__ = ("species", "biomass_limit", "biomass_base", "f_max", "start_year")
     SPECIES_FIELD_NUMBER: _ClassVar[int]
     BIOMASS_LIMIT_FIELD_NUMBER: _ClassVar[int]
     BIOMASS_BASE_FIELD_NUMBER: _ClassVar[int]
     F_MAX_FIELD_NUMBER: _ClassVar[int]
+    START_YEAR_FIELD_NUMBER: _ClassVar[int]
     species: _species_pb2.Species
     biomass_limit: float
     biomass_base: float
     f_max: float
-    def __init__(self, species: _Optional[_Union[_species_pb2.Species, _Mapping]] = ..., biomass_limit: _Optional[float] = ..., biomass_base: _Optional[float] = ..., f_max: _Optional[float] = ...) -> None: ...
+    start_year: int
+    def __init__(self, species: _Optional[_Union[_species_pb2.Species, _Mapping]] = ..., biomass_limit: _Optional[float] = ..., biomass_base: _Optional[float] = ..., f_max: _Optional[float] = ..., start_year: _Optional[int] = ...) -> None: ...
 
 class RegulationDefinitionsSummary(_message.Message):
     __slots__ = ("target_fishing_mortalities",)

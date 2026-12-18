@@ -18,7 +18,7 @@ dev = ["grpcio-tools>=1.85.1"]
 # review the diff of packages/proto/src, update the mapping tests.
 [tool.surimi-protocol]
 module = "buf.build/surimi/surimi-protocol"
-ref = "6b2079ac565b4f598d218d3a73e1b5d7"  # 2026-11-23, github.com/SURIMI-Project/SURIMI-protocol@7d0953e
+ref = "dd4fdb16049a400ca2f9ffe73139d109"  # 2026-12-18, github.com/SURIMI-Project/SURIMI-protocol@d1a9b18
 
 [build-system]
 requires = ["hatchling"]

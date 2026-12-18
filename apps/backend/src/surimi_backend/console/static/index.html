@@ -66,12 +66,13 @@
       <h1 id="greeting"></h1>
       <p id="password-done" class="notice" hidden>Your password was changed. Your other sessions have ended.</p>
 
-      <!-- Tabs: one address each (#/home, #/species, #/catalog, #/users, #/species-import, #/groups-import). -->
+      <!-- Tabs: one address each (#/home, #/species, #/catalog, #/hcr, #/users, #/species-import, #/groups-import). -->
       <nav class="tabs" role="tablist" aria-label="Console sections">
         <a id="tab-link-home" class="tab" role="tab" href="#/home" aria-controls="tab-home">Home</a>
         <a id="tab-link-experiments" class="tab" role="tab" href="#/experiments" aria-controls="tab-experiments">New experiment</a>
         <a id="tab-link-species" class="tab" role="tab" href="#/species" aria-controls="tab-species">Species</a>
         <a id="tab-link-catalog" class="tab" role="tab" href="#/catalog" aria-controls="tab-catalog">Scenario catalog</a>
+        <a id="tab-link-hcr" class="tab" role="tab" href="#/hcr" aria-controls="tab-hcr">Harvest control rules</a>
         <a id="tab-link-users" class="tab" role="tab" href="#/users" aria-controls="tab-users" hidden>Users</a>
         <a id="tab-link-species-import" class="tab" role="tab" href="#/species-import" aria-controls="tab-species-import" hidden>Species import &amp; export</a>
         <a id="tab-link-groups-import" class="tab" role="tab" href="#/groups-import" aria-controls="tab-groups-import" hidden>Groups import &amp; export</a>
@@ -200,11 +201,12 @@
             Add the species to regulate from the list, then fill in its rule: biomass in
             tonnes for the whole model area, fishing mortality per year (it can be above 1).
             Below the biomass limit no fishing is allowed; above the biomass base the fishing
-            mortality is the one you set. Every species in the list is sent. Only the species
-            the fisheries authority has settings for can carry a rule; the others are listed,
-            greyed. Keep as
-            many named configurations per scenario as you like: choose one to load it, then save
-            your changes to it or save them as a new one.
+            mortality is the one you set. The start year is the fishing season the rule applies
+            from (for example 2025); leave it blank to apply it from the start of the run. Every
+            species in the list is sent. Only the species the fisheries authority has settings
+            for can carry a rule; the others are listed, greyed. Keep as many named
+            configurations per scenario as you like: choose one to load it, then save your
+            changes to it or save them as a new one.
           </p>
           <div class="filters">
             <label>Configuration
@@ -233,7 +235,7 @@
               <thead>
                 <tr>
                   <th>Species or group</th><th>Species in the group</th>
-                  <th>Biomass limit (t)</th><th>Biomass base (t)</th><th>Fishing mortality (/year)</th>
+                  <th>Biomass limit (t)</th><th>Biomass base (t)</th><th>Fishing mortality (/year)</th><th>Start year</th>
                   <th></th>
                 </tr>
               </thead>
@@ -407,6 +409,38 @@
           </table>
         </div>
         <p id="catalog-error" class="error" hidden></p>
+      </section>
+      </div>
+
+      <!-- Harvest control rules: your configurations (/api/v1/scenarios/{name}/hcr-configurations); admins also read everyone's (/api/v1/admin/hcr-configurations) -->
+      <div id="tab-hcr" class="tab-panel" role="tabpanel" aria-labelledby="tab-link-hcr" hidden>
+      <section id="hcr-card" class="card">
+        <h2>Harvest control rules <span id="hcr-total" class="muted"></span></h2>
+        <p class="muted small">
+          Your saved configurations of harvest control rules, in every scenario or in one. Edit
+          changes the name and the whole set of rules; a rule needs a biomass limit and a biomass
+          base in tonnes and a fishing mortality (F max), and may have a start year, the first
+          fishing season it applies to (blank: from the start of the run). Only entries the
+          scenario catalog marks as able to carry a rule can be added. The New experiment tab uses
+          these configurations.
+        </p>
+        <form id="hcr-filter" class="filters" novalidate>
+          <label>Scenario <select name="scenario"></select></label>
+          <label hidden>Show
+            <select name="whose">
+              <option value="mine">Mine</option>
+              <option value="all">Every user's (read only)</option>
+            </select>
+          </label>
+        </form>
+        <div class="filter-actions"><button id="hcr-new" type="button" class="secondary">New configuration</button></div>
+        <p id="hcr-error" class="error" hidden></p>
+        <div id="hcr-list" class="stack"></div>
+        <div id="hcr-pager" class="pager" hidden>
+          <button id="hcr-prev" type="button" class="secondary">Previous</button>
+          <span id="hcr-page" class="muted small"></span>
+          <button id="hcr-next" type="button" class="secondary">Next</button>
+        </div>
       </section>
       </div>
 

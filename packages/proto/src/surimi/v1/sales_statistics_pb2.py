@@ -27,7 +27,7 @@ from surimi.v1 import fleet_segment_pb2 as surimi_dot_v1_dot_fleet__segment__pb2
 from surimi.v1 import species_pb2 as surimi_dot_v1_dot_species__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n surimi/v1/sales_statistics.proto\x12\tsurimi.v1\x1a!surimi/v1/double_statistics.proto\x1a\x1dsurimi/v1/fleet_segment.proto\x1a\x17surimi/v1/species.proto\"\xd7\x01\n\x0eSaleStatistics\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12.\n\rfleet_segment\x18\x02 \x01(\x0b\x32\x17.surimi.v1.FleetSegment\x12-\n\x08quantity\x18\x03 \x01(\x0b\x32\x1b.surimi.v1.DoubleStatistics\x12\x15\n\rcategory_code\x18\x04 \x01(\t\x12*\n\x05value\x18\x05 \x01(\x0b\x32\x1b.surimi.v1.DoubleStatistics\"s\n\x15MarketSalesStatistics\x12\x13\n\x0bmarket_code\x18\x01 \x01(\t\x12\x10\n\x08\x63urrency\x18\x02 \x01(\t\x12\x33\n\x10sales_statistics\x18\x03 \x03(\x0b\x32\x19.surimi.v1.SaleStatistics\"[\n\x16SalesStatisticsSummary\x12\x41\n\x17market_sales_statistics\x18\x01 \x03(\x0b\x32 .surimi.v1.MarketSalesStatisticsB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n surimi/v1/sales_statistics.proto\x12\tsurimi.v1\x1a!surimi/v1/double_statistics.proto\x1a\x1dsurimi/v1/fleet_segment.proto\x1a\x17surimi/v1/species.proto\"\xd7\x01\n\x0eSaleStatistics\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12.\n\rfleet_segment\x18\x02 \x01(\x0b\x32\x17.surimi.v1.FleetSegment\x12-\n\x08quantity\x18\x03 \x01(\x0b\x32\x1b.surimi.v1.DoubleStatistics\x12\x15\n\rcategory_code\x18\x04 \x01(\t\x12*\n\x05value\x18\x05 \x01(\x0b\x32\x1b.surimi.v1.DoubleStatistics\"x\n\x15MarketSalesStatistics\x12\x13\n\x0bmarket_code\x18\x01 \x01(\t\x12\x15\n\rcurrency_code\x18\x02 \x01(\t\x12\x33\n\x10sales_statistics\x18\x03 \x03(\x0b\x32\x19.surimi.v1.SaleStatistics\"[\n\x16SalesStatisticsSummary\x12\x41\n\x17market_sales_statistics\x18\x01 \x03(\x0b\x32 .surimi.v1.MarketSalesStatisticsB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -38,7 +38,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_SALESTATISTICS']._serialized_start=139
   _globals['_SALESTATISTICS']._serialized_end=354
   _globals['_MARKETSALESSTATISTICS']._serialized_start=356
-  _globals['_MARKETSALESSTATISTICS']._serialized_end=471
-  _globals['_SALESSTATISTICSSUMMARY']._serialized_start=473
-  _globals['_SALESSTATISTICSSUMMARY']._serialized_end=564
+  _globals['_MARKETSALESSTATISTICS']._serialized_end=476
+  _globals['_SALESSTATISTICSSUMMARY']._serialized_start=478
+  _globals['_SALESSTATISTICSSUMMARY']._serialized_end=569
 # @@protoc_insertion_point(module_scope)

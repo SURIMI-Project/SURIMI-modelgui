@@ -116,7 +116,10 @@ The decisions above, in detail:
   copied, and `hcr_configuration_id` and `hcr_configuration_name` are stored
   with them; someone else's is a 404), not both (422); with neither, no rules
   (no scenario defaults, ADR 0024). `harvest_control_rules_source` is
-  `request`, `configuration` or `none`. The list
+  `request`, `configuration` or `none`. A rule's optional `start_year` (since
+  2026-12-18) must lie within the run: from the scenario's start year to the
+  year of the last simulated month, else 422 naming the rule; omitted, nothing
+  is filled in or sent. The list
   sent is stored in `experiments.request` with biomass in kg, and `mapping.py`
   passes it to the controller unchanged.
 - **Ids and crash safety:** the row is written as `queued` with our UUID. The
@@ -204,7 +207,7 @@ cancel button while one is possible.
 `ExperimentIn`: `name`, `scenario_name`, `end_date_time`, `is_mse_run`,
 `climate_scenario` (optional, see validation), `harvest_control_rules[]`
 (optional; `species_code`, `life_stage`, `biomass_limit_kg`,
-`biomass_base_kg`, `f_max`; biomass in kg) or `hcr_configuration_id`
+`biomass_base_kg`, `f_max`, optional `start_year`; biomass in kg) or `hcr_configuration_id`
 (optional, not both). Mapped to `SubmitExperimentRequest` in
 `integrations/controller/mapping.py`, which turns the rules into
 `target_fishing_mortalities` without converting units.

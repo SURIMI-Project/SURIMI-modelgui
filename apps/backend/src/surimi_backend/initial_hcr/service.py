@@ -231,6 +231,7 @@ async def for_experiment(
                 biomass_limit_kg=rule["biomass_limit_kg"],
                 biomass_base_kg=rule["biomass_base_kg"],
                 f_max=rule["f_max"],
+                start_year=rule.get("start_year"),
                 default_biomass_limit_kg=limit,
                 default_biomass_base_kg=base,
                 default_f_max=f_max,

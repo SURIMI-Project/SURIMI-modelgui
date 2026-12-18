@@ -26,7 +26,7 @@ from surimi.v1 import double_statistics_pb2 as surimi_dot_v1_dot_double__statist
 from surimi.v1 import species_pb2 as surimi_dot_v1_dot_species__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(surimi/v1/species_price_statistics.proto\x12\tsurimi.v1\x1a!surimi/v1/double_statistics.proto\x1a\x17surimi/v1/species.proto\"\xa7\x01\n\x16SpeciesPriceStatistics\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12\x15\n\rcategory_code\x18\x02 \x01(\t\x12\x13\n\x0bmarket_code\x18\x03 \x01(\t\x12*\n\x05price\x18\x04 \x01(\x0b\x32\x1b.surimi.v1.DoubleStatistics\x12\x10\n\x08\x63urrency\x18\x05 \x01(\t\"e\n\x1dSpeciesPriceStatisticsSummary\x12\x44\n\x19species_prices_statistics\x18\x01 \x03(\x0b\x32!.surimi.v1.SpeciesPriceStatisticsB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n(surimi/v1/species_price_statistics.proto\x12\tsurimi.v1\x1a!surimi/v1/double_statistics.proto\x1a\x17surimi/v1/species.proto\"\xac\x01\n\x16SpeciesPriceStatistics\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12\x15\n\rcategory_code\x18\x02 \x01(\t\x12\x13\n\x0bmarket_code\x18\x03 \x01(\t\x12*\n\x05price\x18\x04 \x01(\x0b\x32\x1b.surimi.v1.DoubleStatistics\x12\x15\n\rcurrency_code\x18\x05 \x01(\t\"e\n\x1dSpeciesPriceStatisticsSummary\x12\x44\n\x19species_prices_statistics\x18\x01 \x03(\x0b\x32!.surimi.v1.SpeciesPriceStatisticsB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -35,7 +35,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n\021eu.project.surimi\252\002\013Grpc.Surimi'
   _globals['_SPECIESPRICESTATISTICS']._serialized_start=116
-  _globals['_SPECIESPRICESTATISTICS']._serialized_end=283
-  _globals['_SPECIESPRICESTATISTICSSUMMARY']._serialized_start=285
-  _globals['_SPECIESPRICESTATISTICSSUMMARY']._serialized_end=386
+  _globals['_SPECIESPRICESTATISTICS']._serialized_end=288
+  _globals['_SPECIESPRICESTATISTICSSUMMARY']._serialized_start=290
+  _globals['_SPECIESPRICESTATISTICSSUMMARY']._serialized_end=391
 # @@protoc_insertion_point(module_scope)

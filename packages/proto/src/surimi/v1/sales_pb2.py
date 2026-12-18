@@ -27,7 +27,7 @@ from surimi.v1 import fleet_segment_pb2 as surimi_dot_v1_dot_fleet__segment__pb2
 from surimi.v1 import species_pb2 as surimi_dot_v1_dot_species__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x15surimi/v1/sales.proto\x12\tsurimi.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1dsurimi/v1/fleet_segment.proto\x1a\x17surimi/v1/species.proto\"\xa3\x01\n\x04Sale\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12.\n\rfleet_segment\x18\x02 \x01(\x0b\x32\x17.surimi.v1.FleetSegment\x12 \n\x08quantity\x18\x03 \x01(\x01\x42\x0e\xbaH\x0b\x12\t!\x00\x00\x00\x00\x00\x00\x00\x00\x12\x15\n\rcategory_code\x18\x04 \x01(\t\x12\r\n\x05value\x18\x05 \x01(\x01\"T\n\x0bMarketSales\x12\x13\n\x0bmarket_code\x18\x01 \x01(\t\x12\x10\n\x08\x63urrency\x18\x02 \x01(\t\x12\x1e\n\x05sales\x18\x03 \x03(\x0b\x32\x0f.surimi.v1.Sale\"<\n\x0cSalesSummary\x12,\n\x0cmarket_sales\x18\x01 \x03(\x0b\x32\x16.surimi.v1.MarketSalesB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x15surimi/v1/sales.proto\x12\tsurimi.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x1dsurimi/v1/fleet_segment.proto\x1a\x17surimi/v1/species.proto\"\xa3\x01\n\x04Sale\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12.\n\rfleet_segment\x18\x02 \x01(\x0b\x32\x17.surimi.v1.FleetSegment\x12 \n\x08quantity\x18\x03 \x01(\x01\x42\x0e\xbaH\x0b\x12\t!\x00\x00\x00\x00\x00\x00\x00\x00\x12\x15\n\rcategory_code\x18\x04 \x01(\t\x12\r\n\x05value\x18\x05 \x01(\x01\"Y\n\x0bMarketSales\x12\x13\n\x0bmarket_code\x18\x01 \x01(\t\x12\x15\n\rcurrency_code\x18\x02 \x01(\t\x12\x1e\n\x05sales\x18\x03 \x03(\x0b\x32\x0f.surimi.v1.Sale\"<\n\x0cSalesSummary\x12,\n\x0cmarket_sales\x18\x01 \x03(\x0b\x32\x16.surimi.v1.MarketSalesB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -40,7 +40,7 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_SALE']._serialized_start=122
   _globals['_SALE']._serialized_end=285
   _globals['_MARKETSALES']._serialized_start=287
-  _globals['_MARKETSALES']._serialized_end=371
-  _globals['_SALESSUMMARY']._serialized_start=373
-  _globals['_SALESSUMMARY']._serialized_end=433
+  _globals['_MARKETSALES']._serialized_end=376
+  _globals['_SALESSUMMARY']._serialized_start=378
+  _globals['_SALESSUMMARY']._serialized_end=438
 # @@protoc_insertion_point(module_scope)

@@ -147,6 +147,7 @@ def create_app(
         catalog_router.species_admin_router,
         catalog_router.catalog_admin_router,
         hcr_router.router,
+        hcr_router.admin_router,
         initial_hcr_router.router,
         experiments_router.router,
         experiments_router.queue_router,

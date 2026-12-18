@@ -244,6 +244,7 @@ const TABS = {
   experiments: { admin: false, load: () => openExperiments() },
   species: { admin: false, load: () => loadSpecies(speciesPage) },
   catalog: { admin: false, load: () => openCatalog() },
+  hcr: { admin: false, load: () => openHcr() },
   users: { admin: true, load: () => loadUsers() },
   "species-import": { admin: true, load: null },
   "groups-import": { admin: true, load: () => openGroupsImport() },
@@ -821,6 +822,13 @@ function renderExperimentForm(o) {
 
 // --- species dropdown and rules list -----------------------------------------
 
+// A rule's optional start_year (SURIMI-protocol #121): the fishing season it
+// applies from. Blank: from the start of the run, and nothing is sent.
+const scenarioStartYear = () =>
+  expOptions && expOptions.start_date_time ? new Date(expOptions.start_date_time).getUTCFullYear() : null;
+// The year of the last simulated month: an end of 2017-01-01 simulates up to 2016.
+const lastRunYear = (endDate) => new Date(Date.parse(`${endDate}T00:00:00Z`) - 1000).getUTCFullYear();
+
 // A functional group (ADR 0029) is an entry like a species: its code is what the
 // controller receives, its name is in species_name, its species in members.
 const isGroup = (row) => row.kind === "functional_group";
@@ -896,6 +904,14 @@ function addRuleRow(index, rule) {
   tr.dataset.index = String(index);
   tr.dataset.key = entryKey(row.species_code, row.life_stage);
   const inputs = [numberInput("limit", {}), numberInput("base", {}), numberInput("f_max", { max: "100" })];
+  // Not part of the controller's default rule: "Reset to default" leaves it alone.
+  const year = numberInput("start_year", { min: "1", max: "9999" });
+  year.step = "1";
+  year.placeholder = "from the start";
+  year.classList.add("year");
+  if (rule && rule.start_year != null) year.value = String(rule.start_year);
+  const first = scenarioStartYear();
+  const yearNote = el("div", first ? `blank: from ${first}` : "blank: from the start", "muted small");
   const fill = (values) => {
     inputs[0].value = String(tonnes(values.biomass_limit_kg));
     inputs[1].value = String(tonnes(values.biomass_base_kg));
@@ -953,6 +969,7 @@ function addRuleRow(index, rule) {
     cell(inputs[0], notes[0]),
     cell(inputs[1], notes[1], switchNote),
     cell(inputs[2], notes[2]),
+    cell(year, yearNote),
     cell(reset, remove),
   );
   $("exp-hcr").append(tr);
@@ -1031,27 +1048,51 @@ $("exp-config").addEventListener("change", async (event) => {
 });
 
 // The rules to send (every row of the list), or an error message for the first
-// row that is not complete.
-function collectRules() {
-  const rules = [];
-  for (const tr of rowsInList()) {
-    const row = expOptions.species[Number(tr.dataset.index)];
-    const label = entryLabel(row.species_code, row.life_stage);
-    const value = (name) => tr.querySelector(`input[name=${name}]`).value.trim();
-    const [limit, base, fmax] = [value("limit"), value("base"), value("f_max")].map(Number);
-    if (![value("limit"), value("base"), value("f_max")].every((v) => v !== "")) {
-      return { error: `${label}: fill in the biomass limit, the biomass base and the fishing mortality, or remove it.` };
-    }
-    if (!(limit > 0)) return { error: `${label}: the biomass limit must be above 0 t.` };
-    if (!(base > 0)) return { error: `${label}: the biomass base must be above 0 t.` };
-    if (!(fmax > 0 && fmax <= 100)) return { error: `${label}: the fishing mortality must be above 0 and at most 100.` };
-    rules.push({
-      species_code: row.species_code,
-      life_stage: row.life_stage,
+// row that is not complete. With `endDate` (submit), a start year must also lie
+// within the run, as the API checks; a saved configuration has no end date.
+// One rule from a row's inputs (tonnes typed, kg sent), or the reason it is
+// refused. Shared by the experiment form and the Harvest control rules tab.
+function ruleFromInputs(code, stage, value) {
+  const label = entryLabel(code, stage);
+  const [limit, base, fmax] = [value("limit"), value("base"), value("f_max")].map(Number);
+  if (![value("limit"), value("base"), value("f_max")].every((v) => v !== "")) {
+    return { error: `${label}: fill in the biomass limit, the biomass base and the fishing mortality, or remove it.` };
+  }
+  if (!(limit > 0)) return { error: `${label}: the biomass limit must be above 0 t.` };
+  if (!(base > 0)) return { error: `${label}: the biomass base must be above 0 t.` };
+  if (!(fmax > 0 && fmax <= 100)) return { error: `${label}: the fishing mortality must be above 0 and at most 100.` };
+  const yearText = value("start_year");
+  const startYear = Number(yearText);
+  if (yearText !== "" && !(Number.isInteger(startYear) && startYear >= 1 && startYear <= 9999)) {
+    return { error: `${label}: the start year must be a whole year, for example 2025, or blank.` };
+  }
+  return {
+    rule: {
+      species_code: code,
+      life_stage: stage,
       biomass_limit_kg: kilograms(limit),
       biomass_base_kg: kilograms(base),
       f_max: fmax,
-    });
+      ...(yearText !== "" ? { start_year: startYear } : {}),
+    },
+  };
+}
+
+function collectRules(endDate) {
+  const rules = [];
+  for (const tr of rowsInList()) {
+    const row = expOptions.species[Number(tr.dataset.index)];
+    const value = (name) => tr.querySelector(`input[name=${name}]`).value.trim();
+    const { rule, error } = ruleFromInputs(row.species_code, row.life_stage, value);
+    if (error) return { error };
+    if (rule.start_year !== undefined && endDate) {
+      const [first, last] = [scenarioStartYear() ?? 1, lastRunYear(endDate)];
+      if (rule.start_year < first || rule.start_year > last) {
+        const label = entryLabel(row.species_code, row.life_stage);
+        return { error: `${label}: the start year must be within the run, ${first} to ${last}, or blank.` };
+      }
+    }
+    rules.push(rule);
   }
   return { rules };
 }
@@ -1136,7 +1177,7 @@ $("exp-form").addEventListener("submit", (event) => {
   if (!expOptions) return;
   if (!form.exp_name.value.trim()) return setError("exp-submit-error", "Give the experiment a name.");
   if (!form.end_date.value) return setError("exp-submit-error", "Choose an end date.");
-  const { rules, error } = collectRules();
+  const { rules, error } = collectRules(form.end_date.value);
   if (error) return setError("exp-submit-error", error);
   const request = {
     name: form.exp_name.value.trim(),
@@ -1328,13 +1369,14 @@ function renderDetails(d) {
     rules.length === 0
       ? el("p", "No rules were sent.", "muted small")
       : table(
-          ["Entry", "Life stage", "Biomass limit (t)", "Biomass base (t)", "F max"],
+          ["Entry", "Life stage", "Biomass limit (t)", "Biomass base (t)", "F max", "Start year"],
           rules.map((x) => [
             x.species_code,
             x.life_stage || "—",
             fmt(tonnes(x.biomass_limit_kg), 3),
             fmt(tonnes(x.biomass_base_kg), 3),
             fmt(x.f_max, 4),
+            x.start_year != null ? String(x.start_year) : "from the start",
           ]),
         ),
   );
@@ -1966,6 +2008,7 @@ async function runGroupsImport(dryRun) {
   } else if (report.applied) {
     resetGroupsCheck();
     if (catalogData && catalogData.scenario_name === report.scenario_name) catalogData = null;
+    hcrCatalogs.delete(report.scenario_name);
   }
 }
 
@@ -2011,6 +2054,333 @@ $("groups-export").addEventListener("click", (event) => {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
+});
+
+// --- harvest control rules ---------------------------------------------------
+// Your configurations in every scenario (one GET /scenarios/{name}/hcr-configurations
+// per scenario) or in one. Each can be edited (PUT: its name and its whole set of
+// rules) or deleted, and a new one saved (POST) for the chosen scenario. Biomass
+// is typed and shown in tonnes and sent in kg (ADR 0022). New rows start empty:
+// the controller's defaults prefill rows only in the New experiment form.
+// Admins can switch to every user's, read only (GET /admin/hcr-configurations,
+// ADR 0031), HCR_PAGE_SIZE at a time with Previous and Next: only the owner changes
+// a configuration. The API checks it all again.
+
+const hcrCatalogs = new Map(); // scenario name -> its catalog, for names and the entry picker
+let hcrShown = { configurations: [], all: false, total: 0 };
+let hcrPage = 1; // page of the admins' every-user list
+const HCR_PAGE_SIZE = 20; // boxes are tall: fewer than the API's default 50
+let hcrEditing = null; // id of the configuration open in the editor, "new", or null
+
+const hcrUrl = (scenario) => `/scenarios/${encodeURIComponent(scenario)}/hcr-configurations`;
+const sessionEnded = () => signedOut("Your session has ended. Sign in again.");
+
+async function openHcr() {
+  setError("hcr-error", "");
+  const form = $("hcr-filter");
+  const admin = me.role === "admin";
+  form.whose.closest("label").hidden = !admin;
+  if (!admin) form.whose.value = "mine";
+  try {
+    if (!(await fillScenarioPicker(form.scenario))) return;
+  } catch (err) {
+    return setError("hcr-error", err.message);
+  }
+  if (form.scenario.options[0].value !== "") {
+    form.scenario.prepend(new Option("All scenarios", ""));
+    form.scenario.value = "";
+  }
+  await loadHcr();
+}
+
+async function loadHcr(page = 1) {
+  hcrEditing = null;
+  const form = $("hcr-filter");
+  const scenario = form.scenario.value;
+  const all = form.whose.value === "all";
+  $("hcr-new").hidden = all;
+  $("hcr-pager").hidden = true;
+  $("hcr-list").replaceChildren(el("p", "Loading…", "muted"));
+  $("hcr-total").textContent = "";
+  setError("hcr-error", "");
+  const configurations = [];
+  if (all) {
+    const params = new URLSearchParams({ page: String(page), size: String(HCR_PAGE_SIZE) });
+    if (scenario) params.set("scenario_name", scenario);
+    const res = await call("GET", `/admin/hcr-configurations?${params}`);
+    if (res.status === 401) return sessionEnded();
+    if (!res.ok) {
+      $("hcr-list").replaceChildren();
+      return setError("hcr-error", await errorText(res));
+    }
+    const result = await res.json();
+    hcrPage = result.page;
+    const pages = Math.max(1, Math.ceil(result.total / result.size));
+    $("hcr-page").textContent = `Page ${result.page.toLocaleString()} of ${pages.toLocaleString()}`;
+    $("hcr-prev").disabled = result.page <= 1;
+    $("hcr-next").disabled = result.page >= pages;
+    $("hcr-pager").hidden = pages <= 1;
+    hcrShown = { configurations: result.items, all, total: result.total };
+    return renderHcrList();
+  } else {
+    const names = scenario ? [scenario] : scenarioNames;
+    const answers = await Promise.all(names.map((name) => call("GET", hcrUrl(name))));
+    if (answers.some((res) => res.status === 401)) return sessionEnded();
+    const failed = [];
+    for (const [i, res] of answers.entries()) {
+      if (res.ok) configurations.push(...(await res.json()).configurations);
+      else failed.push(`${names[i]}: ${await errorText(res)}`);
+    }
+    if (failed.length) setError("hcr-error", `Not read: ${failed.join("; ")}`);
+  }
+  hcrShown = { configurations, all, total: configurations.length };
+  renderHcrList();
+}
+
+function renderHcrList() {
+  const { configurations, all, total } = hcrShown;
+  const list = $("hcr-list");
+  list.replaceChildren();
+  $("hcr-total").textContent = `(${total.toLocaleString()})`;
+  if (hcrEditing === "new") list.append(hcrEditor(null));
+  if (configurations.length === 0 && hcrEditing !== "new") {
+    list.append(
+      el(
+        "p",
+        all
+          ? "No user has saved a configuration here."
+          : "You have no configurations here yet: choose a scenario and press New configuration.",
+        "muted",
+      ),
+    );
+  }
+  for (const c of configurations) list.append(c.id === hcrEditing ? hcrEditor(c) : hcrBox(c, all));
+}
+
+function smallButton(text) {
+  const button = el("button", text, "secondary small-button");
+  button.type = "button";
+  return button;
+}
+
+function hcrBox(c, all) {
+  const box = el("div", undefined, "manage-box hcr-box");
+  box.append(el("h4", c.name));
+  box.append(
+    facts([
+      ["Owner", all ? c.owner_username || c.owner_id : null],
+      ["Scenario", c.scenario_name],
+      ["Rules", c.rules.length],
+      ["Saved", when(c.created_at)],
+      ["Changed", when(c.updated_at)],
+    ]),
+  );
+  if (all && !c.catalog_read) {
+    box.append(el("p", "The scenario's catalog could not be read: names and eligibility are unknown.", "muted small"));
+  }
+  if (c.rules.length > 0) {
+    box.append(
+      table(
+        ["Entry", "Name", "Biomass limit (t)", "Biomass base (t)", "F max", "Start year", "Can carry a rule"],
+        c.rules.map((r) => [
+          entryLabel(r.species_code, r.life_stage),
+          r.species_name || "—",
+          fmt(tonnes(r.biomass_limit_kg), 3),
+          fmt(tonnes(r.biomass_base_kg), 3),
+          fmt(r.f_max, 6),
+          r.start_year ?? "from the start",
+          r.eligible ? "yes" : "no: saving it again is refused",
+        ]),
+      ),
+    );
+  }
+  if (all) return box;
+  const actions = el("div", undefined, "actions");
+  const edit = smallButton("Edit");
+  edit.addEventListener("click", () => {
+    hcrEditing = c.id;
+    renderHcrList();
+  });
+  const remove = smallButton("Delete");
+  remove.addEventListener("click", () => {
+    if (!window.confirm(`Delete the configuration "${c.name}" of ${c.scenario_name}?`)) return;
+    busy(remove, async () => {
+      const res = await call("DELETE", `${hcrUrl(c.scenario_name)}/${c.id}`);
+      if (res.status === 401) return sessionEnded();
+      if (!res.ok && res.status !== 404) return setError("hcr-error", await errorText(res));
+      await loadHcr();
+    });
+  });
+  actions.append(edit, remove);
+  box.append(actions);
+  return box;
+}
+
+async function hcrCatalog(scenario) {
+  if (!hcrCatalogs.has(scenario)) {
+    const res = await call("GET", `/scenarios/${encodeURIComponent(scenario)}/catalog`);
+    if (res.status === 401) {
+      sessionEnded();
+      return null;
+    }
+    if (!res.ok) throw new Error(await errorText(res));
+    hcrCatalogs.set(scenario, await res.json());
+  }
+  return hcrCatalogs.get(scenario);
+}
+
+// The editor of one configuration (c), or of a new one for the chosen scenario
+// (c null). Only one is open at a time; Save sends the whole set.
+function hcrEditor(c) {
+  const scenario = c ? c.scenario_name : $("hcr-filter").scenario.value;
+  const form = el("form", undefined, "manage-box hcr-box");
+  form.noValidate = true;
+  form.append(el("h4", c ? `Edit "${c.name}" (${scenario})` : `New configuration for ${scenario}`));
+
+  const nameLabel = el("label", "Name");
+  const name = el("input");
+  name.name = "name";
+  name.maxLength = 100;
+  name.value = c ? c.name : "";
+  nameLabel.append(name);
+  form.append(nameLabel);
+
+  const tbody = el("tbody");
+  const head = el("tr");
+  for (const h of ["Entry", "Name", "Biomass limit (t)", "Biomass base (t)", "F max", "Start year", ""]) {
+    head.append(el("th", h));
+  }
+  const thead = el("thead");
+  thead.append(head);
+  const t = el("table", undefined, "hcr");
+  t.append(thead, tbody);
+  const wrap = el("div", undefined, "table-wrap");
+  wrap.append(t);
+  form.append(wrap);
+
+  const picker = el("select");
+  picker.setAttribute("aria-label", "Entry to add");
+  const add = smallButton("Add a rule");
+  const pickRow = el("div", undefined, "actions");
+  pickRow.append(picker, add);
+  form.append(pickRow);
+
+  const inEditor = () => new Set([...tbody.rows].map((tr) => entryKey(tr.dataset.code, tr.dataset.stage)));
+  let entries = [];
+  const fillPicker = () => {
+    const taken = inEditor();
+    const free = entries.filter((e) => e.hcr_eligible && !taken.has(entryKey(e.species_code, e.life_stage)));
+    picker.replaceChildren(
+      ...free.map((e) => new Option(`${e.name || e.species_code} (${entryLabel(e.species_code, e.life_stage)})`, entryKey(e.species_code, e.life_stage))),
+    );
+    picker.disabled = add.disabled = free.length === 0;
+    if (free.length === 0) picker.append(new Option(entries.length ? "Every eligible entry has a rule" : "Loading…", ""));
+  };
+
+  const addRow = (r) => {
+    const tr = el("tr");
+    tr.dataset.code = r.species_code;
+    tr.dataset.stage = r.life_stage;
+    const input = (field, attrs, value) => {
+      const i = numberInput(field, attrs);
+      if (value !== null && value !== undefined) i.value = String(value);
+      return i;
+    };
+    const limit = input("limit", {}, r.biomass_limit_kg != null ? tonnes(r.biomass_limit_kg) : null);
+    const base = input("base", {}, r.biomass_base_kg != null ? tonnes(r.biomass_base_kg) : null);
+    const fmax = input("f_max", { max: "100" }, r.f_max);
+    const year = input("start_year", { min: "1", max: "9999" }, r.start_year);
+    year.step = "1";
+    year.placeholder = "from the start";
+    year.classList.add("year");
+    const label = entryLabel(r.species_code, r.life_stage);
+    for (const [i, what] of [[limit, "biomass limit"], [base, "biomass base"], [fmax, "F max"], [year, "start year"]]) {
+      i.setAttribute("aria-label", `${label} ${what}`);
+    }
+    const remove = smallButton("Remove");
+    remove.addEventListener("click", () => {
+      tr.remove();
+      fillPicker();
+    });
+    const cells = [el("td", label), el("td", r.species_name || "—")];
+    for (const node of [limit, base, fmax, year, remove]) {
+      const td = el("td");
+      td.append(node);
+      cells.push(td);
+    }
+    tr.append(...cells);
+    tbody.append(tr);
+  };
+  for (const r of c ? c.rules : []) addRow(r);
+
+  add.addEventListener("click", () => {
+    const entry = entries.find((e) => entryKey(e.species_code, e.life_stage) === picker.value);
+    if (!entry) return;
+    addRow({ species_code: entry.species_code, life_stage: entry.life_stage, species_name: entry.name });
+    fillPicker();
+  });
+
+  const problems = el("ul", undefined, "list error");
+  problems.id = "hcr-edit-problems";
+  problems.hidden = true;
+  const error = el("p", undefined, "error");
+  error.id = "hcr-edit-error";
+  error.hidden = true;
+  const actions = el("div", undefined, "actions");
+  const save = el("button", c ? "Save" : "Save new configuration");
+  save.type = "submit";
+  const cancel = smallButton("Cancel");
+  cancel.addEventListener("click", () => {
+    hcrEditing = null;
+    renderHcrList();
+  });
+  actions.append(save, cancel);
+  form.append(error, problems, actions);
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    busy(save, async () => {
+      setError("hcr-edit-error", "");
+      problems.hidden = true;
+      if (!name.value.trim()) return setError("hcr-edit-error", "Give the configuration a name.");
+      const rules = [];
+      for (const tr of tbody.rows) {
+        const value = (field) => tr.querySelector(`input[name=${field}]`).value.trim();
+        const { rule, error: refused } = ruleFromInputs(tr.dataset.code, tr.dataset.stage, value);
+        if (refused) return setError("hcr-edit-error", refused);
+        rules.push(rule);
+      }
+      const body = { name: name.value.trim(), rules };
+      const res = c
+        ? await call("PUT", `${hcrUrl(scenario)}/${c.id}`, body)
+        : await call("POST", hcrUrl(scenario), body);
+      if (res.status === 401) return sessionEnded();
+      if (!res.ok) return showRefusal(res, "hcr-edit-error", "hcr-edit-problems", "The API refused these rules:");
+      await loadHcr();
+    });
+  });
+
+  fillPicker();
+  hcrCatalog(scenario)
+    .then((catalog) => {
+      if (!catalog) return;
+      entries = catalog.species;
+      fillPicker();
+    })
+    .catch((err) => setError("hcr-edit-error", `The catalog could not be read, so no rule can be added: ${err.message}`));
+  setTimeout(() => name.focus());
+  return form;
+}
+
+$("hcr-filter").addEventListener("change", () => loadHcr());
+$("hcr-prev").addEventListener("click", () => loadHcr(hcrPage - 1));
+$("hcr-next").addEventListener("click", () => loadHcr(hcrPage + 1));
+
+$("hcr-new").addEventListener("click", () => {
+  setError("hcr-error", "");
+  if (!$("hcr-filter").scenario.value) return setError("hcr-error", "Choose a scenario first: a configuration belongs to one.");
+  hcrEditing = "new";
+  renderHcrList();
 });
 
 // --- start -------------------------------------------------------------------

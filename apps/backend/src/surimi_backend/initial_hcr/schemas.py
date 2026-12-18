@@ -104,12 +104,18 @@ class RuleAgainstDefaultOut(BaseModel):
     biomass_limit_kg: float = Field(examples=[20000.0])
     biomass_base_kg: float = Field(examples=[63933.86])
     f_max: float = Field(examples=[0.2352])
+    start_year: int | None = Field(
+        default=None,
+        description="The season the rule applied from; null when the request gave none",
+        examples=[2025],
+    )
     default_biomass_limit_kg: float | None = Field(examples=[15983.46])
     default_biomass_base_kg: float | None = Field(examples=[63933.86])
     default_f_max: float | None = Field(examples=[0.2352])
     changed_from_default: bool | None = Field(
-        description="True when any of the three values differs from the default; null when "
-        "the snapshot has no default for the entry",
+        description="True when any of the three values differs from the default (start_year "
+        "is not compared: the controller gives no default for it); null when the snapshot has "
+        "no default for the entry",
         examples=[True],
     )
 

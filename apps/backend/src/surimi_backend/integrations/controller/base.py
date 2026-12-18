@@ -32,13 +32,16 @@ class SimulationStatus:
 @dataclass(frozen=True, slots=True)
 class TargetFishingMortality:
     """One harvest control rule as the controller takes it: biomass in **kg**,
-    the unit the backend stores and serves too (ADR 0022)."""
+    the unit the backend stores and serves too (ADR 0022). `start_year` is the
+    fishing season it applies from (SURIMI-protocol #121, 2026-12-18); None is
+    not sent (0 on the wire), and the rule applies from the start."""
 
     species_code: str
     life_stage: str
     biomass_limit_kg: float
     biomass_base_kg: float
     f_max: float
+    start_year: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -105,6 +105,7 @@ Rules we follow:
 | Deleting or renaming a `species` row (foreign key check) | `catalog_group_species_species_code_idx (species_code)` |
 | The copies of an experiment (`cloned_from_id`), and the foreign key's `ON DELETE SET NULL` | `experiments_cloned_from_idx (cloned_from_id) WHERE cloned_from_id IS NOT NULL` |
 | One HCR configuration name per owner and scenario; a user's configurations for a scenario (`GET /scenarios/{name}/hcr-configurations`, the experiment options) | unique `hcr_configurations_name_uq (owner_id, scenario_name, lower(name))` |
+| Every user's HCR configurations for admins, a page at a time with a count (`GET /admin/hcr-configurations`, ADR 0031); with `owner_id`, that user's | none unfiltered (a scan and a sort by username: small, read rarely); with `owner_id`, the leading column of `hcr_configurations_name_uq` |
 | Find or insert the snapshot of a `GetInitialHCRData` answer (`INSERT … ON CONFLICT (scenario_name, content_hash) DO NOTHING`, then `SELECT … WHERE scenario_name = ? AND content_hash = ?`); a scenario's snapshots, newest first (`GET /scenarios/{name}/initial-hcr-data/history`, a few rows a year) | unique `initial_hcr_snapshots_scenario_hash_uq (scenario_name, content_hash)` |
 | Nightly purges | `login_events_at_idx`, `login_events_ip_at_idx WHERE ip IS NOT NULL`, `login_events_ua_at_idx WHERE user_agent IS NOT NULL`, `audit_events (at)`, `sessions (expires_at)`, `experiments_deleted_idx WHERE deleted_at IS NOT NULL` |
 

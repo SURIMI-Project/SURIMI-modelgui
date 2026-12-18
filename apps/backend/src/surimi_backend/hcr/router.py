@@ -1,18 +1,20 @@
 """`/api/v1/scenarios/{name}/hcr-configurations`: a user's named sets of
 harvest control rules for a scenario (ADR 0018, 0024, 0025). No scenario
-defaults and no admin routes."""
+defaults. `/api/v1/admin/hcr-configurations`: every user's, read only, for
+admins (ADR 0031)."""
 
 from __future__ import annotations
 
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Path, status
+from fastapi import APIRouter, Path, Query, status
 
-from surimi_backend.auth.dependencies import CurrentUser, Db
+from surimi_backend.auth.dependencies import AdminUser, CurrentUser, Db
 from surimi_backend.catalog.router import Catalog
 from surimi_backend.hcr import service
 from surimi_backend.hcr.schemas import (
+    AdminHcrConfigurationPage,
     HcrConfigurationIn,
     HcrConfigurationListOut,
     HcrConfigurationOut,
@@ -34,6 +36,9 @@ ERRORS: dict[int | str, dict[str, Any]] = {
 router = APIRouter(
     prefix="/api/v1/scenarios/{scenario_name}/hcr-configurations",
     tags=["Harvest control rules"],
+)
+admin_router = APIRouter(
+    prefix="/api/v1/admin/hcr-configurations", tags=["Admin: harvest control rules"]
 )
 
 
@@ -117,3 +122,36 @@ async def delete_configuration(
     scenario_name: ScenarioName, configuration_id: uuid.UUID, principal: CurrentUser, db: Db
 ) -> None:
     await service.remove(db, principal.user.id, scenario_name, configuration_id)
+
+
+@admin_router.get(
+    "",
+    response_model=AdminHcrConfigurationPage,
+    summary="Every user's HCR configurations, a page at a time, read only (biomass in kg)",
+    responses={
+        401: {"description": "Not signed in"},
+        403: {"description": "Not an admin"},
+        422: {"description": "A bad scenario name, owner id, page or size"},
+    },
+)
+async def list_all_configurations(
+    _: AdminUser,
+    db: Db,
+    catalog: Catalog,
+    scenario_name: Annotated[
+        str | None,
+        Query(
+            min_length=1,
+            max_length=100,
+            pattern=r"^[A-Za-z0-9_\-]+$",
+            description="Only this scenario's",
+            examples=["northwestern_med"],
+        ),
+    ] = None,
+    owner_id: Annotated[uuid.UUID | None, Query(description="Only this user's")] = None,
+    page: Annotated[int, Query(ge=1, description="From 1")] = 1,
+    size: Annotated[int, Query(ge=1, le=200, description="Configurations per page")] = 50,
+) -> AdminHcrConfigurationPage:
+    return await service.all_configurations(
+        db, catalog, scenario_name, owner_id, page=page, size=size
+    )

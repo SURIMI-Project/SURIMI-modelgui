@@ -26,7 +26,7 @@ from buf.validate import validate_pb2 as buf_dot_validate_dot_validate__pb2
 from surimi.v1 import species_pb2 as surimi_dot_v1_dot_species__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%surimi/v1/regulation_definition.proto\x12\tsurimi.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x17surimi/v1/species.proto\"\xc4\x01\n\x16TargetFishingMortality\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12.\n\rbiomass_limit\x18\x02 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00@\x9f\xba\x02\x88\x42!\x00\x00\x00\x00\x00\x00\x00\x00\x12-\n\x0c\x62iomass_base\x18\x03 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00@\x9f\xba\x02\x88\x42!\x00\x00\x00\x00\x00\x00\x00\x00\x12&\n\x05\x66_max\x18\x04 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00Y@!\x00\x00\x00\x00\x00\x00\x00\x00\"e\n\x1cRegulationDefinitionsSummary\x12\x45\n\x1atarget_fishing_mortalities\x18\x01 \x03(\x0b\x32!.surimi.v1.TargetFishingMortalityB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n%surimi/v1/regulation_definition.proto\x12\tsurimi.v1\x1a\x1b\x62uf/validate/validate.proto\x1a\x17surimi/v1/species.proto\"\xe1\x01\n\x16TargetFishingMortality\x12#\n\x07species\x18\x01 \x01(\x0b\x32\x12.surimi.v1.Species\x12.\n\rbiomass_limit\x18\x02 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00@\x9f\xba\x02\x88\x42!\x00\x00\x00\x00\x00\x00\x00\x00\x12-\n\x0c\x62iomass_base\x18\x03 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00@\x9f\xba\x02\x88\x42!\x00\x00\x00\x00\x00\x00\x00\x00\x12&\n\x05\x66_max\x18\x04 \x01(\x01\x42\x17\xbaH\x14\x12\x12\x19\x00\x00\x00\x00\x00\x00Y@!\x00\x00\x00\x00\x00\x00\x00\x00\x12\x1b\n\nstart_year\x18\x05 \x01(\x05\x42\x07\xbaH\x04\x1a\x02 \x00\"e\n\x1cRegulationDefinitionsSummary\x12\x45\n\x1atarget_fishing_mortalities\x18\x01 \x03(\x0b\x32!.surimi.v1.TargetFishingMortalityB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -40,8 +40,10 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_TARGETFISHINGMORTALITY'].fields_by_name['biomass_base']._serialized_options = b'\272H\024\022\022\031\000\000@\237\272\002\210B!\000\000\000\000\000\000\000\000'
   _globals['_TARGETFISHINGMORTALITY'].fields_by_name['f_max']._loaded_options = None
   _globals['_TARGETFISHINGMORTALITY'].fields_by_name['f_max']._serialized_options = b'\272H\024\022\022\031\000\000\000\000\000\000Y@!\000\000\000\000\000\000\000\000'
+  _globals['_TARGETFISHINGMORTALITY'].fields_by_name['start_year']._loaded_options = None
+  _globals['_TARGETFISHINGMORTALITY'].fields_by_name['start_year']._serialized_options = b'\272H\004\032\002 \000'
   _globals['_TARGETFISHINGMORTALITY']._serialized_start=107
-  _globals['_TARGETFISHINGMORTALITY']._serialized_end=303
-  _globals['_REGULATIONDEFINITIONSSUMMARY']._serialized_start=305
-  _globals['_REGULATIONDEFINITIONSSUMMARY']._serialized_end=406
+  _globals['_TARGETFISHINGMORTALITY']._serialized_end=332
+  _globals['_REGULATIONDEFINITIONSSUMMARY']._serialized_start=334
+  _globals['_REGULATIONDEFINITIONSSUMMARY']._serialized_end=435
 # @@protoc_insertion_point(module_scope)

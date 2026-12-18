@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from surimi.v1 import measurement_pb2 as surimi_dot_v1_dot_measurement__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x19surimi/v1/standards.proto\x12\tsurimi.v1\x1a\x1bsurimi/v1/measurement.proto\"\xe1\x01\n\tStandards\x12\x15\n\rdate_and_time\x18\x01 \x01(\t\x12\x14\n\x0cspecies_code\x18\x02 \x01(\t\x12\x11\n\tgear_code\x18\x03 \x01(\t\x12\x12\n\nlife_stage\x18\x04 \x01(\t\x12\x13\n\x0bmarket_code\x18\x05 \x01(\t\x12\x10\n\x08\x63urrency\x18\x06 \x01(\t\x12\x14\n\x0c\x63ountry_code\x18\x07 \x01(\t\x12\x15\n\rcategory_code\x18\x08 \x01(\t\x12,\n\x0cmeasurements\x18\t \x01(\x0b\x32\x16.surimi.v1.MeasurementB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x19surimi/v1/standards.proto\x12\tsurimi.v1\x1a\x1bsurimi/v1/measurement.proto\"\xe6\x01\n\tStandards\x12\x15\n\rdate_and_time\x18\x01 \x01(\t\x12\x14\n\x0cspecies_code\x18\x02 \x01(\t\x12\x11\n\tgear_code\x18\x03 \x01(\t\x12\x12\n\nlife_stage\x18\x04 \x01(\t\x12\x13\n\x0bmarket_code\x18\x05 \x01(\t\x12\x15\n\rcurrency_code\x18\x06 \x01(\t\x12\x14\n\x0c\x63ountry_code\x18\x07 \x01(\t\x12\x15\n\rcategory_code\x18\x08 \x01(\t\x12,\n\x0cmeasurements\x18\t \x01(\x0b\x32\x16.surimi.v1.MeasurementB!\n\x11\x65u.project.surimi\xaa\x02\x0bGrpc.Surimib\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -34,5 +34,5 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n\021eu.project.surimi\252\002\013Grpc.Surimi'
   _globals['_STANDARDS']._serialized_start=70
-  _globals['_STANDARDS']._serialized_end=295
+  _globals['_STANDARDS']._serialized_end=300
 # @@protoc_insertion_point(module_scope)

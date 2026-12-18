@@ -16,7 +16,7 @@ http:
         "is_mse_run": false,
         "climate_scenario": "RCP_4.5",
         "harvest_control_rules": [
-          {"species_code": "HKE", "life_stage": "adult", "biomass_limit_kg": 4000000, "biomass_base_kg": 16000000, "f_max": 0.3},
+          {"species_code": "HKE", "life_stage": "adult", "biomass_limit_kg": 4000000, "biomass_base_kg": 16000000, "f_max": 0.3, "start_year": 2013},
           {"species_code": "PIL", "life_stage": "adult", "biomass_limit_kg": 9000000, "biomass_base_kg": 30000000, "f_max": 0.25}
         ]
       }
@@ -44,7 +44,10 @@ docs: |-
   `harvest_control_rules` (as given; `[]` for none) or `hcr_configuration_id`
   (one of your configurations for the scenario, its rules copied into the
   request; someone else's is a `404`). Not both (`422`). Neither: no rules
-  (there are no defaults). Stores `experimentId`.
+  (there are no defaults). A rule's optional `start_year` must lie within the
+  run: from the scenario's start year to the year of the last simulated month
+  (here 2013 only: an end of 2014-01-01 simulates 2013); omitted, it is not
+  sent. Stores `experimentId`.
 
   Errors: `422` lists every problem (dates, climate scenario, HCR
-  eligibility); `409` too many queued; `404` unknown scenario.
+  eligibility, `start_year` outside the run); `409` too many queued; `404` unknown scenario.

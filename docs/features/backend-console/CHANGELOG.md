@@ -6,6 +6,66 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-18 — Harvest control rules tab
+
+Asked by the user on 2026-12-18: a tab to check and edit the saved harvest
+control rules ("each user's own"), then for admins to see every user's.
+`console/static/index.html` (tab `#/hcr` and its panel), `app.js`
+(`openHcr`, `loadHcr`, `renderHcrList`, `hcrBox`, `hcrEditor`,
+`hcrCatalog`), `style.css` (`.hcr-box`).
+
+- Lists your configurations in every scenario (one `GET` per scenario) or in
+  the chosen one: each box shows the scenario, rule count, saved and changed
+  times, and the rules in tonnes with the start year ("from the start" when
+  none) and whether the entry can still carry a rule.
+- **Edit** opens the box as a form: name; per rule limit (t), base (t),
+  F max, start year and Remove; a picker of the scenario's eligible entries
+  not yet in it (from `GET /scenarios/{name}/catalog`, cached per sign-in,
+  dropped after a groups import of that scenario) with **Add a rule**.
+  **Save** sends the whole set with `PUT`; the API's refusals are listed.
+  **Delete** asks first. **New configuration** needs a chosen scenario and
+  `POST`s. New rows start empty here (no controller defaults).
+- Admins get a **Show** picker: Mine, or Every user's (read only), from
+  `GET /api/v1/admin/hcr-configurations` (ADR 0031), with the owner and no
+  buttons; a scenario whose catalog could not be read is marked. That list
+  is paged, 20 boxes a page (fewer than the API's default 50, as each box is
+  tall), with Previous and Next like the Species tab; the count in the
+  heading is the total; changing a filter goes back to page 1. Your own
+  list is not paged (at most 50 per scenario).
+- The rule checks (filled values, above 0, F at most 100, whole year 1 to
+  9999) moved from `collectRules` into `ruleFromInputs`, shared by this tab
+  and the New experiment form; the New experiment run-range check is
+  unchanged.
+- **Checked:** `node --check`; `test_console.py` 8 pass; the tab driven in
+  jsdom (scratch script, not in the repo) against a mocked API, as a member
+  and as an admin: list, New without a scenario refused, missing values and a
+  bad year refused in the page, an API 422 shown with its problems, save,
+  edit (start year loaded, picker without the entries already present,
+  Remove), delete, and the admin's read-only list with owner and the
+  unread-catalog note; the pager against 25 mocked configurations (20 then
+  5, Previous and Next enabled and disabled as they should be, hidden in
+  your own view). **Not checked in a real browser** or against the
+  running stack: rebuild it to see the tab
+  (`docker compose -f deployments/compose.local.yml up -d --build api`).
+
+---
+
+## 2026-12-18 — New experiment: a start year per rule
+
+Asked by the user on 2026-12-18. `console/static/app.js`, `index.html`,
+`style.css`: each rule in the HCR table has a **Start year** input (whole
+year, 1 to 9999; placeholder "from the start", note "blank: from <scenario
+start year>"). It is filled from a loaded configuration, sent as `start_year`
+only when filled, and left alone by "Reset to default" (the controller gives
+no default for it). On submit a year outside the run (scenario start year to
+the year of the last simulated month) is caught in the page with the same
+rule as the API; saving a configuration checks the bounds only. The
+experiment detail's rules table has a **Start year** column ("from the
+start" when none). The help text explains it. Checked: `node --check`,
+`test_console.py` (8 pass); not checked in a browser.
+
+---
+
 ## 2026-12-18 — New experiment: initial biomass and F removed
 
 `console/static/app.js`, `index.html`: the species dropdown no longer shows
