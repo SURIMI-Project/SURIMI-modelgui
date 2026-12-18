@@ -26,9 +26,11 @@ export const experimentOptionsSchema = z.object({
     functional_group: z.string().nullable(), functional_group_name: z.string().nullable(),
     // Older deployed options omit the new kg/default fields. Treat omission as
     // unavailable data; never infer kilograms from the legacy initial_biomass.
-    // Present values still go through numeric validation.
+    // Present values still go through numeric validation. The initial biomass
+    // and F were removed from the protocol on 2026-12-18 (SURIMI-protocol #121)
+    // and are no longer sent; kept optional for older backends.
     initial_biomass_kg: z.number().nonnegative().nullable().default(null),
-    initial_fishing_mortality: z.number().nonnegative().nullable(),
+    initial_fishing_mortality: z.number().nonnegative().nullable().default(null),
     default_biomass_limit_kg: z.number().positive().nullable().default(null),
     default_biomass_base_kg: z.number().positive().nullable().default(null),
     default_f_max: z.number().positive().nullable().default(null),
@@ -47,8 +49,9 @@ export const initialHcrDataSchema = z.object({
   entries: z.array(z.object({
     species_code: z.string(), life_stage: z.string(),
     length_class: z.string(), age: z.string(), hcr_eligible: z.boolean(),
-    initial_biomass_kg: z.number().nonnegative(),
-    initial_fishing_mortality: z.number().nonnegative(),
+    // No longer sent since 2026-12-18 (SURIMI-protocol #121); optional for older backends.
+    initial_biomass_kg: z.number().nonnegative().nullable().default(null),
+    initial_fishing_mortality: z.number().nonnegative().nullable().default(null),
     default_biomass_limit_kg: z.number().positive().nullable(),
     default_biomass_base_kg: z.number().positive().nullable(),
     default_f_max: z.number().positive().nullable(),

@@ -113,7 +113,8 @@ class Servicer(controller_service_pb2_grpc.ControllerServiceServicer):
                     default_biomass_base=63933.85917663574,
                     default_f_max=0.23520450294017792,
                 ),
-                # F = 0 and no defaults are not on the wire (proto3 leaves 0 out).
+                # No defaults: not on the wire (proto3 leaves 0 out). The initial biomass
+                # is still sent by controllers older than SURIMI-protocol #121 and ignored.
                 m.InitialHCRData(
                     species=species_pb2.Species(species_code="BON", length_class="Large"),
                     initial_biomass=20526.8,
@@ -178,13 +179,11 @@ async def test_initial_hcr_data_maps_species_and_reads_absent_values_as_zero(
                 life_stage="adult",
                 length_class="",
                 age="",
-                initial_biomass_kg=414734.74893034395,
-                initial_fishing_mortality=0.0911555,
                 default_biomass_limit_kg=15983.459953308105,
                 default_biomass_base_kg=63933.85917663574,
                 default_f_max=0.23520450294017792,
             ),
-            InitialHcrData("BON", "", "Large", "", 20526.8, 0.0, 0.0, 0.0, 0.0),
+            InitialHcrData("BON", "", "Large", "", 0.0, 0.0, 0.0),
         ]
         with pytest.raises(ControllerError) as info:
             await client.get_initial_hcr_data("anchovy_bay")

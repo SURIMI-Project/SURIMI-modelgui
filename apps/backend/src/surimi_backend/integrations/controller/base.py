@@ -44,18 +44,17 @@ class TargetFishingMortality:
 @dataclass(frozen=True, slots=True)
 class InitialHcrData:
     """One entry of `GetInitialHCRData`: a species of the scenario with its
-    initial state and the default harvest control rule (ADR 0027). The species
-    key is the full `surimi.v1.Species`, empty strings where the controller
-    sends none. Biomass is kg (ADR 0022). Values are kept exactly as sent: proto3
-    leaves a 0 out of the message, which reads back as 0 here, and a default of
-    0 means Ecopath has none for the entry."""
+    default harvest control rule (ADR 0027). The species key is the full
+    `surimi.v1.Species`, empty strings where the controller sends none. Biomass
+    is kg (ADR 0022). Values are kept exactly as sent: proto3 leaves a 0 out of
+    the message, which reads back as 0 here, and a default of 0 means Ecopath
+    has none for the entry. The initial biomass and fishing mortality are not
+    read: SURIMI-protocol #121 (2026-12-18) removed them."""
 
     species_code: str
     life_stage: str
     length_class: str
     age: str
-    initial_biomass_kg: float
-    initial_fishing_mortality: float
     default_biomass_limit_kg: float
     default_biomass_base_kg: float
     default_f_max: float

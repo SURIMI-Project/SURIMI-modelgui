@@ -68,8 +68,6 @@ async def experiment_options(
                 species_name=entry.name,
                 scientific_name=entry.scientific_name,
                 members=entry.members,
-                initial_biomass_kg=d.initial_biomass_kg if d else None,
-                initial_fishing_mortality=d.initial_fishing_mortality if d else None,
                 default_biomass_limit_kg=_default(d.default_biomass_limit_kg) if d else None,
                 default_biomass_base_kg=_default(d.default_biomass_base_kg) if d else None,
                 default_f_max=_default(d.default_f_max) if d else None,

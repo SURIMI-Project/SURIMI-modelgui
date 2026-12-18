@@ -17,8 +17,6 @@ export function withInitialHcrData(options: ExperimentOptions, data: InitialHcrD
       if (!entry) return species;
       return {
         ...species,
-        initial_biomass_kg: entry.initial_biomass_kg,
-        initial_fishing_mortality: entry.initial_fishing_mortality,
         default_biomass_limit_kg: entry.default_biomass_limit_kg,
         default_biomass_base_kg: entry.default_biomass_base_kg,
         default_f_max: entry.default_f_max,

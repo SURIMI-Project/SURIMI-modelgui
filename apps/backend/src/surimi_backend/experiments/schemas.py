@@ -255,16 +255,6 @@ class SpeciesOptionOut(BaseModel):
         default_factory=list,
         description="The species of a functional group; empty for a species entry",
     )
-    initial_biomass_kg: float | None = Field(
-        description="GetInitialHCRData: biomass at the end of spin-up, kg; null when the "
-        "controller has none for this scenario or this entry",
-        examples=[647973.51],
-    )
-    initial_fishing_mortality: float | None = Field(
-        description="GetInitialHCRData, per year; 0 when the species is not caught; null "
-        "when the controller has no initial values for the entry",
-        examples=[0.1736],
-    )
     default_biomass_limit_kg: float | None = Field(
         description="The controller's default biomass limit, kg, to prefill a new rule "
         "with (ADR 0027); null when it has none",

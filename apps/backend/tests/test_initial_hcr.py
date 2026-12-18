@@ -82,8 +82,6 @@ def test_live_answer_is_named_and_recorded_once(
         "functional_group_name": None,
         "members": [],
         "hcr_eligible": True,
-        "initial_biomass_kg": 414734.74893034395,
-        "initial_fishing_mortality": pytest.approx(0.0911555, rel=1e-5),
         "default_biomass_limit_kg": HKE_ADULT_DEFAULT["biomass_limit_kg"],
         "default_biomass_base_kg": HKE_ADULT_DEFAULT["biomass_base_kg"],
         "default_f_max": HKE_ADULT_DEFAULT["f_max"],
@@ -91,8 +89,6 @@ def test_live_answer_is_named_and_recorded_once(
     # Outside the contract and not eligible, but named.
     assert rows[("HKE", "")]["species_name"] == "European hake"
     assert rows[("HKE", "")]["hcr_eligible"] is False
-    # Not caught during spin-up: F 0, still served.
-    assert any(e["initial_fishing_mortality"] == 0 for e in first["entries"])
     eligible = sorted(k for k, e in rows.items() if e["hcr_eligible"])
     assert eligible == [
         ("BFT", ""),
@@ -161,6 +157,27 @@ def test_names_are_todays_in_an_old_snapshot(
         assert live["snapshot_id"] == snapshot
     finally:
         sql("UPDATE species SET name = :name WHERE species_code = 'HKE'", name=name)
+
+
+def test_a_snapshot_recorded_with_the_removed_initial_values_still_reads(
+    api: TestClient, users: Callable[..., User], sql: Callable[..., list[Any]]
+) -> None:
+    # Snapshots recorded before SURIMI-protocol #121 (2026-12-18) hold
+    # initial_biomass_kg and initial_fishing_mortality; they are ignored.
+    users("maria")
+    maria = bearer(api, "maria")
+    snapshot = _get(api, maria, LIVE.format("northwestern_med"))["snapshot_id"]
+    sql(
+        "UPDATE initial_hcr_snapshots SET entries = (SELECT jsonb_agg(e || "
+        '\'{"initial_biomass_kg": 1.5, "initial_fishing_mortality": 0.1}\'::jsonb) '
+        "FROM jsonb_array_elements(entries) AS e) WHERE id = :id",
+        id=snapshot,
+    )
+    read = _get(api, maria, f"{HISTORY.format('northwestern_med')}/{snapshot}")
+    hake = _entries(read)[("HKE", "adult")]
+    assert "initial_biomass_kg" not in hake
+    assert "initial_fishing_mortality" not in hake
+    assert hake["default_f_max"] == pytest.approx(HKE_ADULT_DEFAULT["f_max"])
 
 
 def test_missing_file_unknown_scenario_and_foreign_snapshot(

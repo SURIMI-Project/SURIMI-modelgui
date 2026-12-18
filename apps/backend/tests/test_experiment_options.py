@@ -48,10 +48,11 @@ def test_northwestern_med_options(api: TestClient, users: Callable[..., User]) -
     assert len(rows) == len(items)
     ane = rows[("ANE", "adult")]
     assert ane["hcr_eligible"] is False
-    assert ane["initial_fishing_mortality"] == pytest.approx(0.35225, rel=1e-4)
-    # In the contract, but the controller has no initial values for it.
+    # Removed by SURIMI-protocol #121 (2026-12-18): no longer served.
+    assert "initial_biomass_kg" not in ane
+    assert "initial_fishing_mortality" not in ane
+    # In the contract, but the controller has no entry for it.
     swo = rows[("SWO", "")]
-    assert [swo[k] for k in ("initial_biomass_kg", "initial_fishing_mortality")] == [None, None]
     assert swo["default_biomass_limit_kg"] is None
     eligible = {k: r for k, r in rows.items() if r["hcr_eligible"]}
     assert sorted(eligible) == [
@@ -64,8 +65,6 @@ def test_northwestern_med_options(api: TestClient, users: Callable[..., User]) -
     ]
     bft = rows[("BFT", "")]
     assert bft["species_name"] == "Atlantic bluefin tuna"
-    assert bft["initial_biomass_kg"] == pytest.approx(647973.508979626)
-    assert bft["initial_fishing_mortality"] == pytest.approx(0.17357, rel=1e-4)
     # The controller's default rule, to prefill a new rule row with (ADR 0027).
     assert (
         bft["default_biomass_limit_kg"],
@@ -136,8 +135,7 @@ def test_aegean_sea_offers_its_functional_groups(
     )
     assert (df2["functional_group"], df2["functional_group_name"]) == (None, None)
     assert len(df2["members"]) == 14
-    # The controller's initial values and defaults are those of the group code.
-    assert df2["initial_biomass_kg"] == pytest.approx(67071790.36153242)
+    # The controller's defaults are those of the group code.
     assert df2["default_f_max"] == pytest.approx(0.047476138919591904)
     assert body["initial_values_available"] is True
 

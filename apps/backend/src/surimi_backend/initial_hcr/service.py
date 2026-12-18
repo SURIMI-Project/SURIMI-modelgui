@@ -118,8 +118,6 @@ async def named_entries(
             family=n.family,
             members=n.members,
             hcr_eligible=n.hcr_eligible,
-            initial_biomass_kg=d.initial_biomass_kg,
-            initial_fishing_mortality=d.initial_fishing_mortality,
             default_biomass_limit_kg=_default(d.default_biomass_limit_kg),
             default_biomass_base_kg=_default(d.default_biomass_base_kg),
             default_f_max=_default(d.default_f_max),

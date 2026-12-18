@@ -230,8 +230,6 @@ def _initial_hcr_data(d: initial_hcr_data_pb2.InitialHCRData) -> InitialHcrData:
         life_stage=d.species.life_stage,
         length_class=d.species.length_class,
         age=d.species.age,
-        initial_biomass_kg=float(d.initial_biomass),
-        initial_fishing_mortality=float(d.initial_fishing_mortality),
         default_biomass_limit_kg=float(d.default_biomass_limit),
         default_biomass_base_kg=float(d.default_biomass_base),
         default_f_max=float(d.default_f_max),

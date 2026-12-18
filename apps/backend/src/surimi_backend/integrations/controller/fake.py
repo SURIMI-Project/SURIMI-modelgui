@@ -146,8 +146,6 @@ class FakeControllerClient:
                 life_stage=r["LifeStage"],
                 length_class=r["LengthClass"],
                 age=r["Age"],
-                initial_biomass_kg=float(r["Biomass"]),
-                initial_fishing_mortality=float(r["Catch"]) / float(r["Biomass"]),
                 default_biomass_limit_kg=float(r["BiomassLimit"] or 0),
                 default_biomass_base_kg=float(r["BiomassBase"] or 0),
                 default_f_max=float(r["FMax"] or 0),

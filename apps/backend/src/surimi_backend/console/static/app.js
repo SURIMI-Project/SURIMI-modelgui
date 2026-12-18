@@ -830,11 +830,7 @@ const memberNames = (row) =>
 const speciesText = (row) => {
   const name = row.species_name || row.species_code;
   const kind = isGroup(row) ? `, group of ${(row.members || []).length} species` : "";
-  const values =
-    row.initial_biomass_kg === null || row.initial_biomass_kg === undefined
-      ? ""
-      : ` · initial biomass ${fmt(tonnes(row.initial_biomass_kg), 1)} t, F ${fmt(row.initial_fishing_mortality, 3)}`;
-  return `${name} (${entryLabel(row.species_code, row.life_stage)}${kind})${values}`;
+  return `${name} (${entryLabel(row.species_code, row.life_stage)}${kind})`;
 };
 
 // The controller's default rule for an entry (ADR 0027), in kg, or null when it
@@ -954,8 +950,6 @@ function addRuleRow(index, rule) {
   tr.append(
     species,
     el("td", isGroup(row) ? memberNames(row).join(", ") : "—", "wrap"),
-    el("td", row.initial_biomass_kg == null ? "—" : fmt(tonnes(row.initial_biomass_kg), 1)),
-    el("td", fmt(row.initial_fishing_mortality, 3)),
     cell(inputs[0], notes[0]),
     cell(inputs[1], notes[1], switchNote),
     cell(inputs[2], notes[2]),

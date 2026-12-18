@@ -51,14 +51,6 @@ class InitialHcrEntryOut(BaseModel):
         "inputs, ADR 0017). The controller lists more entries than are eligible",
         examples=[True],
     )
-    initial_biomass_kg: float = Field(
-        description="Biomass at the end of the scenario's spin-up, kg", examples=[414734.75]
-    )
-    initial_fishing_mortality: float = Field(
-        description="Gross catch of the last 12 spin-up months / initial biomass, per year; "
-        "0 when the species was not caught",
-        examples=[0.0912],
-    )
     default_biomass_limit_kg: float | None = Field(
         description="The controller's default biomass limit (no catch below it), kg; null "
         "when it has none",
