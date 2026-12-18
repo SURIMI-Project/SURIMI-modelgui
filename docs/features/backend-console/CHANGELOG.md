@@ -6,6 +6,17 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-18 — New experiment: initial biomass and F removed
+
+`console/static/app.js`, `index.html`: the species dropdown no longer shows
+"initial biomass … t, F …" and the rules table lost its **Initial biomass (t)**
+and **Initial F** columns; the help text above it no longer mentions them. The
+API stopped serving the values (SURIMI-protocol #121, 2026-12-18; see the
+[harvest control rules changelog](../harvest-control-rules/CHANGELOG.md)).
+Not checked in a browser.
+
+---
+
 ## 2026-12-08 — Manage users: edit, deactivate, delete
 
 Asked by the user on 2026-12-08, after the create and reset screens below.

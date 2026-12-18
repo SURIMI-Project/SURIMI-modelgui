@@ -6,6 +6,40 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-18 — Initial biomass and F removed from the initial HCR data
+
+SURIMI-protocol #121 (`d1a9b18`, 2026-12-18) removed `initial_biomass` and
+`initial_fishing_mortality` from `InitialHCRData`; SURIMI-Ecopath `f804910`
+no longer sends them (**Read from source**). Asked by the user on 2026-12-18.
+
+- **Backend.** `integrations/controller/base.py` (`InitialHcrData`),
+  `grpc_client.py`, `fake.py`: the two values are no longer read.
+  `initial_hcr/schemas.py`, `initial_hcr/service.py`: `GET …/initial-hcr-data`
+  no longer returns `initial_biomass_kg` and `initial_fishing_mortality`.
+  Snapshots recorded before keep the keys; they are ignored when read, and the
+  first answer without them is a new snapshot. The protocol pin
+  (`packages/proto`) is unchanged: the stubs still know fields 2 and 3, and the
+  client ignores them.
+- **Frontend.** `scenarioSchemas.ts`: both fields `.nullable().default(null)`
+  in `initialHcrDataSchema` and `experimentOptionsSchema`, so a response
+  without them parses; `initialRules.ts` no longer copies them.
+- **Tests.** `test_grpc_client.py` (the test server still sends field 3: it is
+  ignored), `test_initial_hcr.py` (new: a snapshot holding the old keys still
+  reads), `test_experiment_options.py`.
+- **Checked.** Ruff, format, mypy strict clean; **357 tests pass**, integration
+  included (Docker 29.1.3), 2026-12-18. One test,
+  `test_outputs_read.py::test_presigned_link_is_for_the_public_endpoint_and_expires`,
+  failed in the full run because botocore could not parse this machine's
+  `~/.aws/credentials`; it passes with that file pointed away (unrelated).
+  Frontend `npm run build` (tsc and Vite) passes; ESLint clean on the two
+  changed files. Not run against a controller through the API.
+- **Docs.** README § Initial HCR data, ADR 0027 (amended), ARCHITECTURE,
+  `schema.dbml` note, ISSUES, Bruno (`controller/GetInitialHCRData.yml`,
+  `api/initial-hcr-data/get initial hcr data.yml`,
+  `api/experiments/get experiment options.yml`).
+
+---
+
 ## 2026-11-27 — Rules on functional groups; entries carry `kind` and `members`
 
 `initial_hcr/schemas.py`, `initial_hcr/service.py`, `hcr/schemas.py`,

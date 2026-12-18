@@ -1,6 +1,6 @@
 # 0027 — HCR initial values and default rules come from the controller's `GetInitialHCRData`, read on every request and prefilled; the form never reads a stored copy
 
-**Status:** Accepted 2026-11-23 (user)
+**Status:** Accepted 2026-11-23 (user); amended 2026-12-18 (initial values removed, see Consequences)
 **Date:** 2026-11-23
 **Related:** [plan 2026-11-23-hcr-initial-data-from-controller](../plans/2026-11-23-hcr-initial-data-from-controller.md), [features/harvest-control-rules](../features/harvest-control-rules/README.md), [features/scenario-catalog](../features/scenario-catalog/README.md#initial-biomass-and-fishing-mortality); supersedes decision 3 of [0024](0024-harvest-control-rules-only-per-user-no-defaults.md) (empty fields, nothing prefilled)
 
@@ -90,3 +90,11 @@ entries.
   frontend's schema (`scenarioSchemas.ts`).
 - If the defaults turn out to be wrong in size, users see wrong prefilled values
   until Ecopath fixes the file; nothing in our database needs repair.
+- **2026-12-18:** SURIMI-protocol #121 (`d1a9b18`) removed
+  `initial_biomass` and `initial_fishing_mortality` from `InitialHCRData`;
+  SURIMI-Ecopath `f804910` no longer sends them. **Read from source.** The
+  backend stopped reading them, and `GET …/initial-hcr-data` and
+  `GET …/experiment-options` no longer return `initial_biomass_kg` and
+  `initial_fishing_mortality`; the console dropped its two columns. The
+  frontend's Zod schemas accept them missing. Snapshots recorded earlier keep
+  the keys and still read; the first answer without them is a new snapshot.

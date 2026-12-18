@@ -266,25 +266,24 @@ controller team, 2026-11-23**).
   controller team's example of 2026-10-16 multiplied by the model area,
   45,547 km² (BFT limit 364,376 kg; the RPC gives 6,768 kg). If 846 is the
   number of water cells, the cell area (about 53.8 km²) is missing.
-- **Initial biomass.** Each value is 12× (11.93 to 12.14) what
-  `GetInitialBiomasses` returned for the same entry; F dropped by the same
-  factor (HKE adult 1.08 → 0.091). A switch from tonnes to kg would be 1000×.
-- **Entries.** 91 for `northwestern_med`, every one with non-zero defaults; 49
-  with F = 0 (no catch). The fisheries authority accepts rules for 6 of them,
+- **Initial biomass.** No longer served: SURIMI-protocol #121 removed the
+  initial biomass and F on 2026-12-18 (read from source), so the 12× change
+  against `GetInitialBiomasses` no longer matters to us.
+- **Entries.** 91 for `northwestern_med`, every one with non-zero defaults. The fisheries authority accepts rules for 6 of them,
   though the proto says the list is the species "for which a HCR can be
   created". If the controller listed only those, `hcr_eligible` and
   `catalog_hcr_eligible` could go (user, 2026-11-27): open question for the
-  controller team. `HKE` with no life stage is a copy of `HKE juvenile` with F 0.
+  controller team. `HKE` with no life stage is a copy of `HKE juvenile`.
 - **Other scenarios.** `anchovy_bay` fails with `INTERNAL`,
   "MinIO API responded with message=ecopath/<scenario>/<scenario>_initial_hrc_data.csv"
   (**Verified** 2026-11-23): the Ecopath repo has no file for it.
   `aegean_sea` failed the same way on 2026-11-23 and answers since: 7
   entries, one per MICE stock code, no life stage (**Verified** 2026-11-27).
-- **`user-<developer>`** answers `UNIMPLEMENTED` (**Verified** 2026-11-23):
-  see "The `user-<developer>` controller does not serve `GetInitialHCRData`".
+- **`user-<developer>`** answered `UNIMPLEMENTED` on 2026-11-23; it serves the
+  RPC since its redeploy (**Verified** 2026-12-18, 90 `northwestern_med` entries).
 
-**Fix:** upstream, in the Ecopath file (cell-area factor, the 12× change, the
-two missing scenarios). Not raised with the partners: the user decided on
+**Fix:** upstream, in the Ecopath file (cell-area factor, the missing
+scenario). Not raised with the partners: the user decided on
 2026-11-23 that nothing waits on them. On our side (built 2026-11-23) the
 values are shown as sent, and each distinct answer is kept as a snapshot
 linked to the experiments that used it
@@ -314,19 +313,6 @@ NW Med. Decide with the EwE team whether biomass is meant to be copied
 
 ---
 
-### Frontend reads `initial_biomass`, the API sends `initial_biomass_kg`
-
-**Severity:** Medium — the frontend's experiment form probably fails to parse `experiment-options`
-**Evidence:** Read from source 2026-11-27, not run: `apps/frontend/src/network/services/scenarios/scenarioSchemas.ts` requires `initial_biomass` (a `z.number().nullable()`, so the key must be present); `SpeciesOptionOut` sends `initial_biomass_kg` since 2026-11-23
-**Owner:** frontend (phase 10)
-**Where:** `apps/frontend/src/network/services/scenarios/scenarioSchemas.ts`
-
-**Fix:** rename the field in the Zod schema (and read `kind` and `members`,
-ADR 0029) when the frontend is next changed. Not changed on 2026-11-27:
-frontend work waits for phase 10 (CLAUDE.md).
-
----
-
 ### The controller does not enforce the protocol's validation rules
 
 **Severity:** Low — today our backend checks the same rules, and the one gap (`climate_scenario`) does no harm; it would break `aegean_sea` runs if a service started validating
@@ -351,26 +337,6 @@ segments (`northwestern_med` has 2; `aegean_sea` and `anchovy_bay` none).
 **Fix:** ask the controller team whether `climate_scenario` may be empty for scenarios without
 climate scenarios (then relax the rule) or which code to send, and whether the
 controller should validate requests itself.
-
----
-
-### The `user-<developer>` controller does not serve `GetInitialHCRData`
-
-**Severity:** Medium — on that controller the experiment form opens without initial values and default rules, so a user there has nothing to start a rule from
-**Evidence:** **Verified** 2026-11-23: `GetInitialHCRData` answers `UNIMPLEMENTED` for every scenario (the controller predates the RPC, protocol `7d0953e`). `project-surimi` serves it for `northwestern_med`
-**Owner:** the user (that namespace)
-**Where:** `GET /api/v1/scenarios/{name}/experiment-options` (a note instead of values), `/initial-hcr-data` (502); experiments submitted there get no snapshot (an `experiment.initial_hcr_unavailable` event)
-
-Everything else works there: submit, statuses, and outputs, which our keys
-read from `s3://oidc-<developer>/output_creator/experiments` (checked
-2026-11-16; the local compose stack uses this controller since that day,
-because our keys cannot read the `project-surimi` bucket: "Access Denied").
-
-**Fix:** redeploy the controller (SURIMI-controller `782b979` or later) and
-Ecopath (SURIMI-Ecopath `3819d2c` or later) there, and copy
-`SURIMI-Ecopath/Includes/northwestern_med/northwestern_med_initial_hrc_data.csv`
-to `ecopath/northwestern_med/` in that bucket. The old `initial_biomasses.csv`
-and `initial_catch.csv` are no longer read.
 
 ---
 
@@ -501,8 +467,8 @@ backend handles it with per-metric levels
 confirm with the EwE team that this is intended.
 
 The initial HCR data the controller serves (`GetInitialHCRData`) has the
-same shape: each member of a group gets the group's initial biomass and
-default limit and base (ALB = BON = 246,510.9 kg; GRQ = LQZ = OLV =
+same shape: each member of a group gets the group's default limit and base
+(and, until 2026-12-18, its initial biomass) (ALB = BON = 246,510.9 kg; GRQ = LQZ = OLV =
 246,885.2 kg). So an HCR on one species of a multi-species group is triggered
 by the whole group's biomass. **Verified** 2026-11-23 on `project-surimi`
 (the same values as SURIMI-Ecopath `3819d2c`); first seen 2026-11-12 with

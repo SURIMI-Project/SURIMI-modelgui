@@ -32,7 +32,7 @@ capacity.
 | The form shows the Ecopath pods a run will use (5 for MSE, 1 otherwise) and the current queue | Users understand why an MSE run waits longer | this file |
 | Soft delete; purge after 12 months | Statistics still count hidden runs | this file, [ADR 0013](../../decisions/0013-data-retention.md) |
 | Unmanaged controller experiments shown to admins and adoptable | Runs started from Bruno or other tools must not be invisible | this file |
-| `GET /api/v1/scenarios/{name}/experiment-options` returns everything the experiment form needs in one call: the contract's dates and climate scenarios, the Ecopath pods a run takes, every species entry of the contract with its names, functional group, whether it can carry an HCR and the controller's initial biomass and F, and the user's HCR configurations (ADR 0025; no scenario defaults, ADR 0024) | The form needs five sources (contract, catalog, saved rules, two controller RPCs); combining them once in the backend means the console and the phase 10 frontend do not each repeat it (user, 2026-11-16). Rejected: the client calling the five endpoints itself | this file |
+| `GET /api/v1/scenarios/{name}/experiment-options` returns everything the experiment form needs in one call: the contract's dates and climate scenarios, the Ecopath pods a run takes, every species entry of the contract with its names, functional group, whether it can carry an HCR and the controller's default rule, and the user's HCR configurations (ADR 0025; no scenario defaults, ADR 0024) | The form needs five sources (contract, catalog, saved rules, two controller RPCs); combining them once in the backend means the console and the phase 10 frontend do not each repeat it (user, 2026-11-16). Rejected: the client calling the five endpoints itself | this file |
 | Admins run their own experiments and can cancel and delete anyone's | Confirmed by the user, 2026-11-03; admin includes member | [ADR 0005](../../decisions/0005-authorization-roles-and-ownership.md) |
 
 ---
@@ -145,7 +145,7 @@ added 2026-11-16 for the console's experiment tab and the phase 10 form:
 | `start_date_time`, `maximum_end_date_time` | Contract (`GetSimulationContract`, cached) |
 | `climate_scenarios`, `climate_scenario_required` | Catalog (from the contract): required when the list is not empty |
 | `pods_single_run`, `pods_mse_run` | 1 and `CONTROLLER_MSE_SIMULATIONS` (5 on `project-surimi`) |
-| `species[]` | Every entry of the contract, in catalog order: `species_code`, `life_stage`, `kind` (`species` or `functional_group`, ADR 0029), `hcr_eligible` (only those can carry a rule), `species_name` (a group's name for a group), `scientific_name`, `members` (a group's species), `functional_group` and `functional_group_name` (deprecated, null), `initial_biomass_kg`, `initial_fishing_mortality`, and the controller's default rule `default_biomass_limit_kg`, `default_biomass_base_kg`, `default_f_max` (null when the controller has no value for the entry, e.g. `SWO`, or no default) |
+| `species[]` | Every entry of the contract, in catalog order: `species_code`, `life_stage`, `kind` (`species` or `functional_group`, ADR 0029), `hcr_eligible` (only those can carry a rule), `species_name` (a group's name for a group), `scientific_name`, `members` (a group's species), `functional_group` and `functional_group_name` (deprecated, null), and the controller's default rule `default_biomass_limit_kg`, `default_biomass_base_kg`, `default_f_max` (null when the controller has no value for the entry, e.g. `SWO`, or no default). `initial_biomass_kg` and `initial_fishing_mortality` were removed on 2026-12-18 (SURIMI-protocol #121) |
 | `hcr_configurations[]` | The user's HCR configurations for the scenario (ADR 0025): `id`, `name`, `rule_count`, `updated_at` |
 | `initial_values_available`, `initial_hcr_snapshot_id`, `notes` | Whether `GetInitialHCRData` answered (only `northwestern_med` today), the snapshot of that answer (ADR 0028), and what is missing |
 
@@ -167,7 +167,7 @@ pick a scenario, then name, end date (limited to the contract's range; one
 year after the start by default),
 climate scenario (when the scenario has any), MSE run (with the pods it
 takes), and the harvest control rules: an **Add a species** dropdown with
-every species of the contract and its initial biomass (tonnes) and F (the
+every species of the contract (the
 HCR-eligible ones selectable, the others greyed), and the list of species
 added, each with biomass limit and base **in tonnes**, F max **per year**
 (ADR 0022: tonnes in the UI, × 1000 to kg in the request), a **Reset to

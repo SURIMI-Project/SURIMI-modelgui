@@ -6,6 +6,17 @@ where, how it was checked and what deploying it needs. Design is in
 
 ---
 
+## 2026-12-18 — Options no longer carry the initial biomass and F
+
+`experiments/options.py`, `experiments/schemas.py`: `species[]` of
+`GET /scenarios/{name}/experiment-options` no longer has `initial_biomass_kg`
+and `initial_fishing_mortality`; SURIMI-protocol #121 removed them from
+`GetInitialHCRData` on 2026-12-18. `initial_values_available` is unchanged
+(whether the controller answered). Detail and checks in the
+[harvest control rules changelog](../harvest-control-rules/CHANGELOG.md).
+
+---
+
 ## 2026-11-27 — Experiment options name functional groups
 
 `experiments/options.py`, `experiments/schemas.py`: each entry of

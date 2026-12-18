@@ -255,7 +255,7 @@ Table initial_hcr_snapshots {
   id uuid [pk]
   scenario_name text [not null]
   content_hash text [not null, note: 'SHA-256 (hex) of entries as canonical JSON']
-  entries jsonb [not null, note: "GetInitialHCRData as sent: array of {species_code, life_stage, length_class, age, initial_biomass_kg, initial_fishing_mortality, default_biomass_limit_kg, default_biomass_base_kg, default_f_max}, sorted; no species names"]
+  entries jsonb [not null, note: "GetInitialHCRData as sent: array of {species_code, life_stage, length_class, age, default_biomass_limit_kg, default_biomass_base_kg, default_f_max}, sorted; no species names. Snapshots recorded before 2026-12-18 also hold initial_biomass_kg and initial_fishing_mortality, which are ignored when read"]
   entry_count integer [not null]
   first_seen_at timestamptz [not null, default: `now()`]
 

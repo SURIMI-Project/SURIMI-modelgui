@@ -19,6 +19,25 @@ What changed and why. Link to the feature folder.
 
 ---
 
+## 2026-12-18
+
+### Change — Initial biomass and F no longer served
+
+The controller team removed the initial biomass and fishing mortality from
+`GetInitialHCRData` (SURIMI-protocol #121). `GET /api/v1/scenarios/{name}/initial-hcr-data`
+and `GET …/experiment-options` no longer return `initial_biomass_kg` and
+`initial_fishing_mortality`, and the backend console's experiment form no
+longer shows them. The default rules are unchanged. The frontend accepts the
+fields missing. See the
+[harvest control rules CHANGELOG](features/harvest-control-rules/CHANGELOG.md).
+
+> **Deploying this:** backend and frontend images together (or the frontend
+> first); no migration. On EDITO, redeploy `surimi-ecopath` (1.0.28 or later)
+> with the controller, or an old Ecopath keeps sending the values; the backend
+> ignores them either way.
+
+---
+
 ## 2026-12-17
 
 ### Feature — Market Indicators tab (sales by port)

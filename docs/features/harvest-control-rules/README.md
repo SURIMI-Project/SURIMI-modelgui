@@ -8,8 +8,9 @@ Each user keeps as many named **HCR configurations** per scenario as they
 like (at most 50). A configuration is a set of harvest control rules: biomass
 limit, biomass base and F max per species entry. Users create, rename, change
 and delete them, and use one when they submit an experiment. The controller
-provides, per species, the initial biomass and fishing mortality to set limits
-against and a default rule that a new rule starts from (`GetInitialHCRData`);
+provides, per species, a default rule that a new rule starts from
+(`GetInitialHCRData`; it also gave the initial biomass and fishing mortality
+until SURIMI-protocol #121 removed them on 2026-12-18);
 we store no defaults of our own, only a snapshot of each distinct answer, to
 which each experiment points.
 
@@ -33,7 +34,7 @@ which each experiment points.
 | Only HCR-eligible catalog entries accepted | Others fail at `CreateRegulations` minutes later (**Verified** 2026-10-30) | [ADR 0017](../../decisions/0017-scenario-catalog-from-partner-config.md) |
 | The protocol's bounds checked by the API, field by field: `0 < biomass_limit_kg ≤ 3.3e12`, `0 < biomass_base_kg ≤ 3.3e12`, `0 < f_max ≤ 100` | The protocol declares them (`buf.validate` on `TargetFishingMortality`; **Read from source**, SURIMI-protocol `250f617`), but the controller does not enforce them (**Read from source**, SURIMI-controller `141b7de` and `multi_core` `1705b2c`), so ours is the only check; since ADR 0025 it is the request models only, as the API is the only writer of the `jsonb` | this file |
 | The limit and the base are **not** compared: a limit at or above the base is accepted | The protocol has no such rule, and the fisheries authority runs it as a valid all-or-nothing rule at the limit (see [How the fisheries authority uses the values](#how-the-fisheries-authority-uses-the-values)); the user wants to be able to set it (user, 2026-11-18). Rejected: keep refusing it (the check until 2026-11-18), which forbids a rule the models run | this file |
-| Initial biomass, initial F and the default rule per species come from `GetInitialHCRData` on every request (`GET …/initial-hcr-data`, `GET …/experiment-options`); the form is never filled from a stored copy | The controller owns the defaults (agreed with the controller team, 2026-11-20); the values change when Ecopath's file is regenerated | [ADR 0027](../../decisions/0027-hcr-initial-data-and-defaults-from-the-controller.md) |
+| The default rule per species comes from `GetInitialHCRData` on every request (initial biomass and F removed from the protocol 2026-12-18) (`GET …/initial-hcr-data`, `GET …/experiment-options`); the form is never filled from a stored copy | The controller owns the defaults (agreed with the controller team, 2026-11-20); the values change when Ecopath's file is regenerated | [ADR 0027](../../decisions/0027-hcr-initial-data-and-defaults-from-the-controller.md) |
 | A new rule row is prefilled with the entry's default; a saved configuration and an experiment hold the user's numbers, never "the default" | Past runs and saved configurations must not change when the controller's file does (ADR 0018) | [ADR 0027](../../decisions/0027-hcr-initial-data-and-defaults-from-the-controller.md) |
 | Every distinct answer is kept in `initial_hcr_snapshots` (SHA-256 of the entries, unique per scenario), recorded on every fetch; `experiments.initial_hcr_snapshot_id` set at submit; never purged | Track how the values change over time, per scenario and per experiment (user, 2026-11-23), without a copy per experiment | [ADR 0028](../../decisions/0028-initial-hcr-data-snapshots-per-experiment.md) |
 | Snapshots keep the controller's codes and values only; names, group and eligibility are added when read | One name source (the `species` table, ADR 0023); a corrected name is not a new version and reaches old snapshots | this file |
@@ -175,9 +176,12 @@ change; "Reset to default" goes back to it. We keep no defaults of our own
 ADR 0029), `species_name` (a group's name for a group), `scientific_name`,
 `family` from the `species` table, `members` (a group's species) and
 `hcr_eligible` from the catalog (`functional_group`, `functional_group_name`
-deprecated, null since 2026-11-27), then `initial_biomass_kg`, `initial_fishing_mortality`,
+deprecated, null since 2026-11-27), then
 `default_biomass_limit_kg`, `default_biomass_base_kg`, `default_f_max`. The
 experiment form's options carry the same values per contract entry.
+`initial_biomass_kg` and `initial_fishing_mortality` were served until
+2026-12-18, when SURIMI-protocol #121 removed them from the RPC; snapshots
+recorded before then still hold them, and they are ignored when read.
 
 - **Where the data comes from.** The controller passes the call to Ecopath pod
   0 without reserving it; Ecopath reads
@@ -370,9 +374,9 @@ its snapshot). Migration `0008_initial_hcr_snapshots`, 2026-11-23.
 | Backend | `catalog/` (`scenario_catalog.py`, `service.py`) | `name_entries`; `initial_hcr_data`, `require_scenario` |
 | Backend | `experiments/` (`options.py`, `service.py`, `router.py`, `schemas.py`) | Defaults in the options, snapshot at submit, `GET …/{id}/initial-hcr-data` |
 | Proto | `packages/proto` | Pin `6b2079ac565b…` (SURIMI-protocol `7d0953e`) |
-| Console | `console/static/` | Configuration picker, Save, Save as new, Delete; species added to the rules list from a dropdown of every contract species; a new row prefilled with the controller's default, shown under each input, with "Reset to default"; initial biomass in tonnes |
+| Console | `console/static/` | Configuration picker, Save, Save as new, Delete; species added to the rules list from a dropdown of every contract species; a new row prefilled with the controller's default, shown under each input, with "Reset to default" |
 | Bruno | `api/hcr-configurations/*`, `api/initial-hcr-data/*`, `api/experiments/get experiment initial hcr data.yml`, `controller/GetInitialHCRData.yml` | Requests |
-| Frontend (phase 10) | HCR editor in the experiment form | Configuration picker; table in tonnes of every contract species, only eligible ones editable, initial biomass and F beside each row, a new row prefilled with the controller's default (`default_*` in the options) and a reset to it; a note on a row whose base is at or below its limit (all-or-nothing at the limit); one shared helper turns typed tonnes into kg for the API and kg into rounded tonnes for display (ADR 0022) |
+| Frontend (phase 10) | HCR editor in the experiment form | Configuration picker; table in tonnes of every contract species, only eligible ones editable, a new row prefilled with the controller's default (`default_*` in the options) and a reset to it; a note on a row whose base is at or below its limit (all-or-nothing at the limit); one shared helper turns typed tonnes into kg for the API and kg into rounded tonnes for display (ADR 0022) |
 
 ---
 

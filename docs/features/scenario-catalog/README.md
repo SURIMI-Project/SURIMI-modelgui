@@ -58,7 +58,7 @@ Excel and importing it back; a default workbook ships with the system.
 | Life stages compared case-insensitively; the contract's spelling is returned and sent | Contract `adult`, fisheries authority CSV `ADULT`; the 2026-10-30 run sent `adult` and finished | this file |
 | Model spellings kept as they are ("Juvenil hake", "Small demersal fishesl (continental shelf)") | We do not edit partner data in the default workbook; an admin may | this file |
 | The generator script builds the default workbook from ASFIS and the partner repos, and still refreshes the fake controller's contracts | Partner changes come in through a new default; `CONTROLLER_MODE=fake` and the tests see real shapes | this file |
-| Initial biomass, initial F and the default rules are **not** in the catalog and not cached: `GET …/initial-hcr-data` asks the controller (`GetInitialHCRData`) on every request; the catalog only names the entries | They change when Ecopath's file is regenerated (user, 2026-11-12); the call reserves no Ecopath pod (**Read from source**) | [ADR 0027](../../decisions/0027-hcr-initial-data-and-defaults-from-the-controller.md) |
+| The default rules (and, until 2026-12-18, the initial biomass and F) are **not** in the catalog and not cached: `GET …/initial-hcr-data` asks the controller (`GetInitialHCRData`) on every request; the catalog only names the entries | They change when Ecopath's file is regenerated (user, 2026-11-12); the call reserves no Ecopath pod (**Read from source**) | [ADR 0027](../../decisions/0027-hcr-initial-data-and-defaults-from-the-controller.md) |
 | Their values are passed on as the controller sends them: no unit added, an absent F returned as 0, rows not matched against the contract | The controller states no unit (open question for the controller team); proto3 leaves a 0 out; mismatches (`SWO`, `VMA`, `HKE` with no life stage) are recorded in ISSUES.md rather than hidden | this file |
 
 ---
@@ -234,8 +234,6 @@ columns not mapped, controller unreachable.
 - Stop reading `functional_group`, `functional_group_name`,
   `functional_groups`, `built_from`; the backend removes them in the same
   release.
-- `scenarioSchemas.ts` still reads `initial_biomass`, renamed
-  `initial_biomass_kg` on 2026-11-23 (ISSUES.md).
 - Admin pages for the groups import and export.
 
 ---
@@ -530,6 +528,8 @@ part is `CatalogService.name_entries`: it gives any `(species_code, life_stage)`
 in the contract or not, its names from the `species` table and its functional
 group and HCR eligibility from the catalog file (`scenario_catalog.name_entries`).
 A code with no `species` row gets null names and a `catalog.drift` warning.
+The initial biomass and fishing mortality themselves were removed from the
+protocol on 2026-12-18 (SURIMI-protocol #121) and are no longer served.
 
 ---
 
